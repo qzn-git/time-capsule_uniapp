@@ -1,0 +1,407 @@
+{
+  "timestamp": "2026-07-21T18:04:07.908Z",
+  "viewport": {
+    "width": 1400,
+    "height": 900
+  },
+  "testedThemes": [
+    {
+      "id": "starry",
+      "name": "星辰之梦"
+    },
+    {
+      "id": "night",
+      "name": "银河漫游"
+    }
+  ],
+  "results": {
+    "starry": {
+      "name": "星辰之梦",
+      "sections": {
+        "features": {
+          "label": {
+            "exists": true,
+            "text": "产品特色",
+            "color": "rgb(212, 118, 60)",
+            "backgroundColor": "rgba(255, 255, 255, 0.6)",
+            "fontSize": "12.48px",
+            "fontWeight": "400",
+            "contrastRatio": "3.25",
+            "fgLuminance": "0.2728",
+            "bgLuminance": "1.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "title": {
+            "exists": true,
+            "text": "为什么选择时光信笺？",
+            "color": "rgb(45, 27, 14)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "32px",
+            "fontWeight": "700",
+            "contrastRatio": "1.27",
+            "fgLuminance": "0.0137",
+            "bgLuminance": "0.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "desc": {
+            "exists": true,
+            "text": "以「时间的仪式感」为核心，围绕创建、等待、送达三个关键节点，打造完整的情感体验闭环。",
+            "color": "rgb(74, 58, 42)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "16px",
+            "fontWeight": "500",
+            "contrastRatio": "1.93",
+            "fgLuminance": "0.0465",
+            "bgLuminance": "0.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "cardTitle": {
+            "exists": true,
+            "text": "智能定时投递",
+            "color": "rgb(45, 27, 14)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "16.8px",
+            "fontWeight": "700",
+            "contrastRatio": "1.27",
+            "fgLuminance": "0.0137",
+            "bgLuminance": "0.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "cardText": {
+            "exists": true,
+            "text": "设定精确送达日期，到期后系统自动将信笺推送给收信人，让心意准时抵达。",
+            "color": "rgb(139, 115, 85)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "14.08px",
+            "fontWeight": "400",
+            "contrastRatio": "4.68",
+            "fgLuminance": "0.1841",
+            "bgLuminance": "0.0000",
+            "wcagAA": true,
+            "wcagAAA": false
+          }
+        },
+        "steps": {
+          "label": {
+            "exists": true,
+            "text": "使用流程",
+            "color": "rgb(212, 118, 60)",
+            "backgroundColor": "rgba(255, 255, 255, 0.6)",
+            "fontSize": "12.48px",
+            "fontWeight": "400",
+            "contrastRatio": "3.25",
+            "fgLuminance": "0.2728",
+            "bgLuminance": "1.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "title": {
+            "exists": true,
+            "text": "四步开启时光之旅",
+            "color": "rgb(45, 27, 14)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "32px",
+            "fontWeight": "700",
+            "contrastRatio": "1.27",
+            "fgLuminance": "0.0137",
+            "bgLuminance": "0.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "stepNum": {
+            "exists": true,
+            "text": "01",
+            "color": "rgb(255, 255, 255)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "13.6px",
+            "fontWeight": "700",
+            "contrastRatio": "21.00",
+            "fgLuminance": "1.0000",
+            "bgLuminance": "0.0000",
+            "wcagAA": true,
+            "wcagAAA": true
+          },
+          "stepTitle": {
+            "exists": true,
+            "text": "写下心意",
+            "color": "rgb(45, 27, 14)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "16px",
+            "fontWeight": "700",
+            "contrastRatio": "1.27",
+            "fgLuminance": "0.0137",
+            "bgLuminance": "0.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "stepText": {
+            "exists": true,
+            "text": "选择收信人，编辑文字内容，支持富文本排版与图片插入",
+            "color": "rgb(139, 115, 85)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "13.6px",
+            "fontWeight": "400",
+            "contrastRatio": "4.68",
+            "fgLuminance": "0.1841",
+            "bgLuminance": "0.0000",
+            "wcagAA": true,
+            "wcagAAA": false
+          }
+        },
+        "letters": {
+          "label": {
+            "exists": true,
+            "text": "我的信笺",
+            "color": "rgb(212, 118, 60)",
+            "backgroundColor": "rgba(255, 255, 255, 0.6)",
+            "fontSize": "12.48px",
+            "fontWeight": "400",
+            "contrastRatio": "3.25",
+            "fgLuminance": "0.2728",
+            "bgLuminance": "1.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "title": {
+            "exists": true,
+            "text": "每一封都值得等待",
+            "color": "rgb(45, 27, 14)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "32px",
+            "fontWeight": "700",
+            "contrastRatio": "1.27",
+            "fgLuminance": "0.0137",
+            "bgLuminance": "0.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "filterTag": {
+            "exists": true,
+            "text": "全部",
+            "color": "rgb(255, 255, 255)",
+            "backgroundColor": "rgb(212, 118, 60)",
+            "fontSize": "14.4px",
+            "fontWeight": "400",
+            "contrastRatio": "3.25",
+            "fgLuminance": "1.0000",
+            "bgLuminance": "0.2728",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "filterTagActive": {
+            "exists": true,
+            "text": "全部",
+            "color": "rgb(255, 255, 255)",
+            "backgroundColor": "rgb(212, 118, 60)",
+            "fontSize": "14.4px",
+            "fontWeight": "400",
+            "contrastRatio": "3.25",
+            "fgLuminance": "1.0000",
+            "bgLuminance": "0.2728",
+            "wcagAA": false,
+            "wcagAAA": false
+          }
+        }
+      }
+    },
+    "night": {
+      "name": "银河漫游",
+      "sections": {
+        "features": {
+          "label": {
+            "exists": true,
+            "text": "产品特色",
+            "color": "rgb(212, 118, 60)",
+            "backgroundColor": "rgba(255, 255, 255, 0.6)",
+            "fontSize": "12.48px",
+            "fontWeight": "400",
+            "contrastRatio": "3.25",
+            "fgLuminance": "0.2728",
+            "bgLuminance": "1.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "title": {
+            "exists": true,
+            "text": "为什么选择时光信笺？",
+            "color": "rgb(45, 27, 14)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "32px",
+            "fontWeight": "700",
+            "contrastRatio": "1.27",
+            "fgLuminance": "0.0137",
+            "bgLuminance": "0.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "desc": {
+            "exists": true,
+            "text": "以「时间的仪式感」为核心，围绕创建、等待、送达三个关键节点，打造完整的情感体验闭环。",
+            "color": "rgb(74, 58, 42)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "16px",
+            "fontWeight": "500",
+            "contrastRatio": "1.93",
+            "fgLuminance": "0.0465",
+            "bgLuminance": "0.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "cardTitle": {
+            "exists": true,
+            "text": "智能定时投递",
+            "color": "rgb(45, 27, 14)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "16.8px",
+            "fontWeight": "700",
+            "contrastRatio": "1.27",
+            "fgLuminance": "0.0137",
+            "bgLuminance": "0.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "cardText": {
+            "exists": true,
+            "text": "设定精确送达日期，到期后系统自动将信笺推送给收信人，让心意准时抵达。",
+            "color": "rgb(139, 115, 85)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "14.08px",
+            "fontWeight": "400",
+            "contrastRatio": "4.68",
+            "fgLuminance": "0.1841",
+            "bgLuminance": "0.0000",
+            "wcagAA": true,
+            "wcagAAA": false
+          }
+        },
+        "steps": {
+          "label": {
+            "exists": true,
+            "text": "使用流程",
+            "color": "rgb(212, 118, 60)",
+            "backgroundColor": "rgba(255, 255, 255, 0.6)",
+            "fontSize": "12.48px",
+            "fontWeight": "400",
+            "contrastRatio": "3.25",
+            "fgLuminance": "0.2728",
+            "bgLuminance": "1.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "title": {
+            "exists": true,
+            "text": "四步开启时光之旅",
+            "color": "rgb(45, 27, 14)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "32px",
+            "fontWeight": "700",
+            "contrastRatio": "1.27",
+            "fgLuminance": "0.0137",
+            "bgLuminance": "0.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "stepNum": {
+            "exists": true,
+            "text": "01",
+            "color": "rgb(255, 255, 255)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "13.6px",
+            "fontWeight": "700",
+            "contrastRatio": "21.00",
+            "fgLuminance": "1.0000",
+            "bgLuminance": "0.0000",
+            "wcagAA": true,
+            "wcagAAA": true
+          },
+          "stepTitle": {
+            "exists": true,
+            "text": "写下心意",
+            "color": "rgb(45, 27, 14)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "16px",
+            "fontWeight": "700",
+            "contrastRatio": "1.27",
+            "fgLuminance": "0.0137",
+            "bgLuminance": "0.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "stepText": {
+            "exists": true,
+            "text": "选择收信人，编辑文字内容，支持富文本排版与图片插入",
+            "color": "rgb(139, 115, 85)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "13.6px",
+            "fontWeight": "400",
+            "contrastRatio": "4.68",
+            "fgLuminance": "0.1841",
+            "bgLuminance": "0.0000",
+            "wcagAA": true,
+            "wcagAAA": false
+          }
+        },
+        "letters": {
+          "label": {
+            "exists": true,
+            "text": "我的信笺",
+            "color": "rgb(212, 118, 60)",
+            "backgroundColor": "rgba(255, 255, 255, 0.6)",
+            "fontSize": "12.48px",
+            "fontWeight": "400",
+            "contrastRatio": "3.25",
+            "fgLuminance": "0.2728",
+            "bgLuminance": "1.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "title": {
+            "exists": true,
+            "text": "每一封都值得等待",
+            "color": "rgb(45, 27, 14)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "fontSize": "32px",
+            "fontWeight": "700",
+            "contrastRatio": "1.27",
+            "fgLuminance": "0.0137",
+            "bgLuminance": "0.0000",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "filterTag": {
+            "exists": true,
+            "text": "全部",
+            "color": "rgb(255, 255, 255)",
+            "backgroundColor": "rgb(212, 118, 60)",
+            "fontSize": "14.4px",
+            "fontWeight": "400",
+            "contrastRatio": "3.25",
+            "fgLuminance": "1.0000",
+            "bgLuminance": "0.2728",
+            "wcagAA": false,
+            "wcagAAA": false
+          },
+          "filterTagActive": {
+            "exists": true,
+            "text": "全部",
+            "color": "rgb(255, 255, 255)",
+            "backgroundColor": "rgb(212, 118, 60)",
+            "fontSize": "14.4px",
+            "fontWeight": "400",
+            "contrastRatio": "3.25",
+            "fgLuminance": "1.0000",
+            "bgLuminance": "0.2728",
+            "wcagAA": false,
+            "wcagAAA": false
+          }
+        }
+      }
+    }
+  },
+  "consoleErrors": [],
+  "consoleErrorCount": 0
+}

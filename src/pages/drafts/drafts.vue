@@ -1,0 +1,466 @@
+<template>
+  <view class="page-container">
+    <view class="navbar">
+      <view class="navbar-back" @tap="goBack">
+        <text class="back-icon">‹</text>
+        <text>返回</text>
+      </view>
+      <view class="navbar-title">我的草稿</view>
+      <view class="navbar-right"></view>
+    </view>
+
+    <view class="drafts-content">
+      <view class="drafts-header" v-if="drafts.length > 0">
+        <text class="drafts-count">共 {{ drafts.length }} 篇草稿</text>
+      </view>
+
+      <view class="draft-list" v-if="drafts.length > 0">
+        <view
+          v-for="draft in drafts"
+          :key="draft._id"
+          class="draft-card"
+          :class="'template-' + (draft.templateId || 'classic')"
+        >
+          <view class="draft-card-main" @tap="continueEdit(draft._id)">
+            <view class="draft-card-top">
+              <text class="draft-title">{{ draft.title || '未命名信笺' }}</text>
+              <view class="draft-status-tag">草稿</view>
+            </view>
+            <view class="draft-preview">{{ getContentPreview(draft.content) }}</view>
+            <view class="draft-meta">
+              <view class="draft-recipient" v-if="draft.recipient && draft.recipient.type">
+                <text class="draft-meta-icon">📧</text>
+                <text>{{ getRecipientText(draft.recipient) }}</text>
+              </view>
+              <text class="draft-date">保存于 {{ formatDateShort(draft.savedAt) }}</text>
+            </view>
+          </view>
+          <view class="draft-card-actions">
+            <view class="draft-action-btn edit-btn" @tap="continueEdit(draft._id)">
+              <text>继续编辑</text>
+            </view>
+            <view class="draft-action-btn delete-btn" @tap="confirmDelete(draft._id)">
+              <text>删除</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="empty-state" v-else>
+        <view class="empty-icon">📋</view>
+        <view class="empty-text">暂无草稿</view>
+        <view class="empty-sub">写一封信，随时保存为草稿</view>
+        <view class="empty-btn" @tap="goToCreate">✎ 去写信</view>
+      </view>
+    </view>
+
+    <TabBar current="mine"></TabBar>
+
+    <view class="modal-mask" v-if="showDeleteConfirm" @tap="showDeleteConfirm = false">
+      <view class="modal-content confirm-modal" @tap.stop>
+        <view class="modal-header">
+          <text class="modal-title">确认删除</text>
+          <text class="modal-close" @tap="showDeleteConfirm = false">✕</text>
+        </view>
+        <view class="modal-body">
+          <text class="confirm-text">确定要删除这篇草稿吗？删除后无法恢复。</text>
+        </view>
+        <view class="modal-actions">
+          <view class="modal-btn cancel" @tap="showDeleteConfirm = false">取消</view>
+          <view class="modal-btn confirm danger" @tap="doDelete">删除</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script>
+import { loadDrafts, deleteDraft, loadUser } from '@/utils/storage.js'
+import TabBar from '@/components/TabBar.vue'
+
+const RECIPIENT_TYPES = {
+  self: '自己',
+  family: '亲人',
+  friend: '朋友',
+  lover: '爱人'
+}
+
+export default {
+  components: {
+    TabBar
+  },
+  data() {
+    return {
+      drafts: [],
+      showDeleteConfirm: false,
+      deleteTargetId: ''
+    }
+  },
+  onShow() {
+    if (this.checkAdminRedirect()) return
+    this.refreshDrafts()
+  },
+  methods: {
+    checkAdminRedirect() {
+      const user = loadUser()
+      if (user.isAdmin) {
+        uni.showToast({ title: '管理员无法访问草稿功能', icon: 'none' })
+        setTimeout(() => {
+          uni.redirectTo({ url: '/pages/index/index' })
+        }, 800)
+        return true
+      }
+      return false
+    },
+    refreshDrafts() {
+      this.drafts = loadDrafts()
+    },
+    getContentPreview(content) {
+      if (!content) return '（暂无内容）'
+      const text = content.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim()
+      if (text.length > 60) {
+        return text.substring(0, 60) + '...'
+      }
+      return text || '（暂无内容）'
+    },
+    getRecipientText(recipient) {
+      if (!recipient || !recipient.type) return ''
+      const typeName = RECIPIENT_TYPES[recipient.type] || recipient.type
+      if (recipient.nickname) {
+        return recipient.nickname + '（' + typeName + '）'
+      }
+      return typeName
+    },
+    formatDateShort(dateStr) {
+      if (!dateStr) return ''
+      const d = new Date(dateStr)
+      const now = new Date()
+      const diff = now.getTime() - d.getTime()
+      const minutes = Math.floor(diff / 60000)
+      if (minutes < 1) return '刚刚'
+      if (minutes < 60) return minutes + '分钟前'
+      const hours = Math.floor(diff / 3600000)
+      if (hours < 24) return hours + '小时前'
+      const days = Math.floor(diff / 86400000)
+      if (days < 7) return days + '天前'
+      return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日'
+    },
+    continueEdit(draftId) {
+      uni.navigateTo({
+        url: '/pages/create/create?draftId=' + draftId
+      })
+    },
+    confirmDelete(draftId) {
+      this.deleteTargetId = draftId
+      this.showDeleteConfirm = true
+    },
+    doDelete() {
+      if (this.deleteTargetId) {
+        deleteDraft(this.deleteTargetId)
+        this.refreshDrafts()
+        uni.showToast({
+          title: '草稿已删除',
+          icon: 'success'
+        })
+      }
+      this.showDeleteConfirm = false
+      this.deleteTargetId = ''
+    },
+    goToCreate() {
+      uni.navigateTo({
+        url: '/pages/create/create'
+      })
+    },
+    goBack() {
+      uni.navigateBack()
+    }
+  }
+}
+</script>
+
+<style scoped>
+.page-container {
+  min-height: 100vh;
+  background: #F5EFE6;
+  padding-bottom: 120rpx;
+}
+
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32rpx;
+  height: 88rpx;
+  background: #FFFAF3;
+  border-bottom: 1rpx solid #F0E6D8;
+}
+
+.navbar-back {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+  color: #8B7355;
+  font-size: 0.9rem;
+}
+
+.back-icon {
+  font-size: 1.8rem;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.navbar-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #2D1B0E;
+}
+
+.navbar-right {
+  width: 80rpx;
+}
+
+.drafts-content {
+  padding: 24rpx;
+}
+
+.drafts-header {
+  margin-bottom: 20rpx;
+  padding: 0 8rpx;
+}
+
+.drafts-count {
+  font-size: 0.8rem;
+  color: #8B7355;
+}
+
+.draft-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.draft-card {
+  background: #FFFAF3;
+  border-radius: 16rpx;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(45, 27, 14, 0.06);
+  border-left: 5px solid #E8D5BF;
+}
+
+.draft-card.template-warm { border-left-color: #F5C542; }
+.draft-card.template-pink { border-left-color: #F0A0B0; }
+.draft-card.template-ocean { border-left-color: #7EC8E3; }
+.draft-card.template-green { border-left-color: #8BC34A; }
+.draft-card.template-vintage { border-left-color: #C8A87C; }
+.draft-card.template-starry { border-left-color: #7B68EE; }
+.draft-card.template-night { border-left-color: #5B5B8A; }
+.draft-card.template-lavender { border-left-color: #C4A4E8; }
+.draft-card.template-sunset { border-left-color: #F4A460; }
+.draft-card.template-sakura { border-left-color: #F5A0B8; }
+.draft-card.template-autumn { border-left-color: #E8A838; }
+
+.draft-card-main {
+  padding: 24rpx;
+}
+
+.draft-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+
+.draft-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #2D1B0E;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.draft-status-tag {
+  font-size: 0.68rem;
+  padding: 4rpx 14rpx;
+  border-radius: 10px;
+  background: rgba(212, 118, 60, 0.1);
+  color: #D4763C;
+  font-weight: 500;
+  flex-shrink: 0;
+  margin-left: 12rpx;
+}
+
+.draft-preview {
+  font-size: 0.82rem;
+  color: #6B5A4A;
+  line-height: 1.6;
+  margin-bottom: 16rpx;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.draft-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  color: #A09080;
+}
+
+.draft-recipient {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+}
+
+.draft-meta-icon {
+  font-size: 0.8rem;
+}
+
+.draft-card-actions {
+  display: flex;
+  border-top: 1px solid #F0E6D8;
+}
+
+.draft-action-btn {
+  flex: 1;
+  padding: 20rpx;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.edit-btn {
+  color: #D4763C;
+  background: rgba(212, 118, 60, 0.05);
+}
+
+.edit-btn:active {
+  background: rgba(212, 118, 60, 0.1);
+}
+
+.delete-btn {
+  color: #E74C3C;
+  background: rgba(231, 76, 60, 0.03);
+}
+
+.delete-btn:active {
+  background: rgba(231, 76, 60, 0.08);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 100rpx 0;
+}
+
+.empty-icon {
+  font-size: 3.5rem;
+  margin-bottom: 16rpx;
+}
+
+.empty-text {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #2D1B0E;
+  margin-bottom: 8rpx;
+}
+
+.empty-sub {
+  font-size: 0.85rem;
+  color: #8B7355;
+  margin-bottom: 24rpx;
+}
+
+.empty-btn {
+  display: inline-block;
+  padding: 16rpx 48rpx;
+  background: linear-gradient(135deg, #D4763C 0%, #C4564A 100%);
+  color: white;
+  border-radius: 12rpx;
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(212, 118, 60, 0.3);
+}
+
+.modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.confirm-modal {
+  width: 85%;
+  max-width: 600rpx;
+  background: white;
+  border-radius: 16rpx;
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx;
+  border-bottom: 1px solid #F0E6D8;
+}
+
+.modal-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #2D1B0E;
+}
+
+.modal-close {
+  font-size: 1.1rem;
+  color: #999;
+}
+
+.modal-body {
+  padding: 24rpx;
+}
+
+.confirm-text {
+  font-size: 0.9rem;
+  color: #5C4A3A;
+  line-height: 1.6;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 16rpx;
+  padding: 0 24rpx 24rpx;
+}
+
+.modal-btn {
+  flex: 1;
+  padding: 20rpx;
+  border-radius: 12rpx;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.modal-btn.cancel {
+  background: #f5f0e8;
+  color: #8B7355;
+}
+
+.modal-btn.confirm {
+  background: linear-gradient(135deg, #D4763C 0%, #C4564A 100%);
+  color: white;
+}
+
+.modal-btn.confirm.danger {
+  background: linear-gradient(135deg, #E74C3C 0%, #C0392B 100%);
+}
+</style>

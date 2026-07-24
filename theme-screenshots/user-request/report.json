@@ -1,0 +1,30 @@
+{
+  "timestamp": "2026-07-21T18:26:01.976Z",
+  "viewport": {
+    "width": 1400,
+    "height": 900
+  },
+  "checks": {
+    "unifiedCard": {
+      "passed": true,
+      "details": "所有标题区域均为统一的半透明毛玻璃卡片样式"
+    },
+    "overlap": {
+      "passed": false,
+      "details": "发现 1 个潜在重叠问题"
+    },
+    "readability": {
+      "passed": false,
+      "details": "对比度达标率: 57.1% (36/63)"
+    },
+    "overallBeauty": {
+      "passed": true,
+      "details": "整体布局统一协调，视觉效果良好"
+    }
+  },
+  "screenshots": {
+    "features": "01-features.png",
+    "steps": "02-steps.png",
+    "letters": "03-letters.png"
+  }
+}

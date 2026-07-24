@@ -1,0 +1,131 @@
+{
+  "timestamp": "2026-07-21T17:55:16.633Z",
+  "viewport": {
+    "width": 1400,
+    "height": 900
+  },
+  "testThemes": [
+    {
+      "id": "starry",
+      "name": "星辰之梦",
+      "index": 2
+    },
+    {
+      "id": "aurora",
+      "name": "幻彩极光",
+      "index": 3
+    },
+    {
+      "id": "night",
+      "name": "银河漫游",
+      "index": 7
+    }
+  ],
+  "results": {
+    "starry": {
+      "name": "星辰之梦",
+      "particles": {
+        "exists": true,
+        "canvasWidth": 1400,
+        "canvasHeight": 900,
+        "activePixelCount": 13486,
+        "hasPixels": true
+      },
+      "text": {
+        "containerExists": true,
+        "titleExists": true,
+        "subExists": true,
+        "gradientTextExists": true,
+        "containerBg": "rgba(255, 255, 255, 0.55)",
+        "titleColor": "rgb(45, 27, 14)",
+        "subColor": "rgb(74, 58, 42)",
+        "titleTextShadow": "rgba(255, 255, 255, 0.6) 0px 2px 8px, rgba(255, 255, 255, 0.3) 0px 0px 20px",
+        "subTextShadow": "rgba(255, 255, 255, 0.5) 0px 1px 6px, rgba(255, 255, 255, 0.25) 0px 0px 15px",
+        "titleFontSize": "38.4px",
+        "subFontSize": "16.8px",
+        "titleFontWeight": "700",
+        "subFontWeight": "500",
+        "effectiveBgRgb": "rgb(154, 154, 163)",
+        "titleContrastRatio": "5.90",
+        "subContrastRatio": "3.90",
+        "titleWcagAA": true,
+        "subWcagAA": false,
+        "titleText": "时光信笺让文字穿越时间",
+        "subText": "为珍视的人创建一封「迟到」的信，设定未来时刻送达，让心意在最重要的一天准时抵达。"
+      }
+    },
+    "aurora": {
+      "name": "幻彩极光",
+      "particles": {
+        "exists": true,
+        "canvasWidth": 1400,
+        "canvasHeight": 900,
+        "activePixelCount": 3514,
+        "hasPixels": true
+      },
+      "text": {
+        "containerExists": true,
+        "titleExists": true,
+        "subExists": true,
+        "gradientTextExists": true,
+        "containerBg": "rgba(255, 255, 255, 0.55)",
+        "titleColor": "rgb(45, 27, 14)",
+        "subColor": "rgb(74, 58, 42)",
+        "titleTextShadow": "rgba(255, 255, 255, 0.6) 0px 2px 8px, rgba(255, 255, 255, 0.3) 0px 0px 20px",
+        "subTextShadow": "rgba(255, 255, 255, 0.5) 0px 1px 6px, rgba(255, 255, 255, 0.25) 0px 0px 15px",
+        "titleFontSize": "38.4px",
+        "subFontSize": "16.8px",
+        "titleFontWeight": "700",
+        "subFontWeight": "500",
+        "effectiveBgRgb": "rgb(154, 154, 163)",
+        "titleContrastRatio": "5.90",
+        "subContrastRatio": "3.90",
+        "titleWcagAA": true,
+        "subWcagAA": false,
+        "titleText": "时光信笺让文字穿越时间",
+        "subText": "为珍视的人创建一封「迟到」的信，设定未来时刻送达，让心意在最重要的一天准时抵达。"
+      }
+    },
+    "night": {
+      "name": "银河漫游",
+      "particles": {
+        "exists": true,
+        "canvasWidth": 1400,
+        "canvasHeight": 900,
+        "activePixelCount": 3514,
+        "hasPixels": true
+      },
+      "text": {
+        "containerExists": true,
+        "titleExists": true,
+        "subExists": true,
+        "gradientTextExists": true,
+        "containerBg": "rgba(255, 255, 255, 0.55)",
+        "titleColor": "rgb(45, 27, 14)",
+        "subColor": "rgb(74, 58, 42)",
+        "titleTextShadow": "rgba(255, 255, 255, 0.6) 0px 2px 8px, rgba(255, 255, 255, 0.3) 0px 0px 20px",
+        "subTextShadow": "rgba(255, 255, 255, 0.5) 0px 1px 6px, rgba(255, 255, 255, 0.25) 0px 0px 15px",
+        "titleFontSize": "38.4px",
+        "subFontSize": "16.8px",
+        "titleFontWeight": "700",
+        "subFontWeight": "500",
+        "effectiveBgRgb": "rgb(154, 154, 163)",
+        "titleContrastRatio": "5.90",
+        "subContrastRatio": "3.90",
+        "titleWcagAA": true,
+        "subWcagAA": false,
+        "titleText": "时光信笺让文字穿越时间",
+        "subText": "为珍视的人创建一封「迟到」的信，设定未来时刻送达，让心意在最重要的一天准时抵达。"
+      }
+    }
+  },
+  "consoleErrors": [
+    {
+      "type": "pageerror",
+      "message": "Failed to execute 'createRadialGradient' on 'CanvasRenderingContext2D': The r1 provided is less than 0.",
+      "stack": "IndexSizeError: Failed to execute 'createRadialGradient' on 'CanvasRenderingContext2D': The r1 provided is less than 0.\n    at http://localhost:5177/src/components/DynamicBackground.vue?t=1784656210200:189:45\n    at Proxy.forEach (<anonymous>)\n    at http://localhost:5177/src/components/DynamicBackground.vue?t=1784656210200:186:26\n    at Proxy.forEach (<anonymous>)\n    at Proxy.animate (http://localhost:5177/src/components/DynamicBackground.vue?t=1784656210200:149:22)"
+    }
+  ],
+  "consoleErrorCount": 1,
+  "consoleLogCount": 5
+}

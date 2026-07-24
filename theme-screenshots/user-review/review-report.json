@@ -1,0 +1,187 @@
+{
+  "darkTheme": {
+    "name": "星辰之梦",
+    "readable": false,
+    "contrastDetails": [
+      {
+        "text": "产品特色",
+        "contrastRatio": "3.25",
+        "pass": false,
+        "fontSize": "12.48px"
+      },
+      {
+        "text": "为什么选择时光信笺？",
+        "contrastRatio": "16.47",
+        "pass": true,
+        "fontSize": "32px"
+      },
+      {
+        "text": "以「时间的仪式感」为核心，围绕创建、等待、送达三个关键节点，打造完整的情感体验闭",
+        "contrastRatio": "13.05",
+        "pass": true,
+        "fontSize": "16px"
+      },
+      {
+        "text": "智能定时投递",
+        "contrastRatio": "16.47",
+        "pass": true,
+        "fontSize": "16.8px"
+      },
+      {
+        "text": "设定精确送达日期，到期后系统自动将信笺推送给收信人，让心意准时抵达。",
+        "contrastRatio": "4.49",
+        "pass": false,
+        "fontSize": "14.08px"
+      },
+      {
+        "text": "精美信纸模板",
+        "contrastRatio": "16.47",
+        "pass": true,
+        "fontSize": "16.8px"
+      },
+      {
+        "text": "12种精心设计的信纸背景，搭配多种线条样式，为每封信注入独特的个人印记。",
+        "contrastRatio": "4.49",
+        "pass": false,
+        "fontSize": "14.08px"
+      },
+      {
+        "text": "AI 智能润色",
+        "contrastRatio": "16.47",
+        "pass": true,
+        "fontSize": "16.8px"
+      },
+      {
+        "text": "内置多种文风润色选项，温柔、文艺、幽默、励志、古风，让表达更加动人。",
+        "contrastRatio": "4.49",
+        "pass": false,
+        "fontSize": "14.08px"
+      },
+      {
+        "text": "时光封印仪式",
+        "contrastRatio": "16.47",
+        "pass": true,
+        "fontSize": "16.8px"
+      },
+      {
+        "text": "信笺创建后进入「封印」状态，带有精美的封印动画，还原拆信的仪式感。",
+        "contrastRatio": "4.49",
+        "pass": false,
+        "fontSize": "14.08px"
+      }
+    ]
+  },
+  "lightTheme": {
+    "name": "时光回廊",
+    "beautiful": true,
+    "details": {
+      "texts": [
+        {
+          "index": 0,
+          "text": "产品特色",
+          "color": "rgb(212, 118, 60)",
+          "fontSize": "12.48px",
+          "fontWeight": "600"
+        },
+        {
+          "index": 1,
+          "text": "为什么选择时光信笺？",
+          "color": "rgb(45, 27, 14)",
+          "fontSize": "32px",
+          "fontWeight": "700"
+        },
+        {
+          "index": 2,
+          "text": "以「时间的仪式感」为核心，围绕创建、等待、送达三个关键节点，打造完整的情感体验闭",
+          "color": "rgb(61, 46, 31)",
+          "fontSize": "16px",
+          "fontWeight": "500"
+        },
+        {
+          "index": 3,
+          "text": "智能定时投递",
+          "color": "rgb(45, 27, 14)",
+          "fontSize": "16.8px",
+          "fontWeight": "700"
+        },
+        {
+          "index": 4,
+          "text": "设定精确送达日期，到期后系统自动将信笺推送给收信人，让心意准时抵达。",
+          "color": "rgb(139, 115, 85)",
+          "fontSize": "14.08px",
+          "fontWeight": "400"
+        },
+        {
+          "index": 5,
+          "text": "精美信纸模板",
+          "color": "rgb(45, 27, 14)",
+          "fontSize": "16.8px",
+          "fontWeight": "700"
+        },
+        {
+          "index": 6,
+          "text": "12种精心设计的信纸背景，搭配多种线条样式，为每封信注入独特的个人印记。",
+          "color": "rgb(139, 115, 85)",
+          "fontSize": "14.08px",
+          "fontWeight": "400"
+        },
+        {
+          "index": 7,
+          "text": "AI 智能润色",
+          "color": "rgb(45, 27, 14)",
+          "fontSize": "16.8px",
+          "fontWeight": "700"
+        },
+        {
+          "index": 8,
+          "text": "内置多种文风润色选项，温柔、文艺、幽默、励志、古风，让表达更加动人。",
+          "color": "rgb(139, 115, 85)",
+          "fontSize": "14.08px",
+          "fontWeight": "400"
+        },
+        {
+          "index": 9,
+          "text": "时光封印仪式",
+          "color": "rgb(45, 27, 14)",
+          "fontSize": "16.8px",
+          "fontWeight": "700"
+        },
+        {
+          "index": 10,
+          "text": "信笺创建后进入「封印」状态，带有精美的封印动画，还原拆信的仪式感。",
+          "color": "rgb(139, 115, 85)",
+          "fontSize": "14.08px",
+          "fontWeight": "400"
+        }
+      ],
+      "cards": [
+        {
+          "index": 0,
+          "background": "rgba(255, 255, 255, 0.85)",
+          "borderRadius": "16px",
+          "boxShadow": "none"
+        },
+        {
+          "index": 1,
+          "background": "rgba(255, 255, 255, 0.85)",
+          "borderRadius": "16px",
+          "boxShadow": "none"
+        },
+        {
+          "index": 2,
+          "background": "rgba(255, 255, 255, 0.85)",
+          "borderRadius": "16px",
+          "boxShadow": "none"
+        },
+        {
+          "index": 3,
+          "background": "rgba(255, 255, 255, 0.85)",
+          "borderRadius": "16px",
+          "boxShadow": "none"
+        }
+      ],
+      "cardCount": 4
+    }
+  },
+  "overallUnified": true
+}

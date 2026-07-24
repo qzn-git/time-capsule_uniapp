@@ -1,0 +1,212 @@
+{
+  "timestamp": "2026-07-21T17:52:58.851Z",
+  "viewport": {
+    "width": 1400,
+    "height": 900
+  },
+  "darkThemes": [
+    {
+      "id": "starry",
+      "name": "星辰之梦",
+      "index": 2
+    },
+    {
+      "id": "aurora",
+      "name": "幻彩极光",
+      "index": 3
+    },
+    {
+      "id": "night",
+      "name": "银河漫游",
+      "index": 7
+    }
+  ],
+  "readabilityResults": {
+    "starry": {
+      "name": "星辰之梦",
+      "heroTitle": {
+        "exists": true,
+        "text": "时光信笺让文字穿越时间",
+        "color": "rgb(45, 27, 14)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "38.4px",
+        "fontWeight": "700",
+        "textShadow": "rgba(255, 255, 255, 0.6) 0px 2px 8px, rgba(255, 255, 255, 0.3) 0px 0px 20px",
+        "contrastRatio": "1.27",
+        "fgLuminance": "0.0137",
+        "bgLuminance": "0.0000",
+        "wcagAA": false,
+        "wcagAAA": false
+      },
+      "heroSub": {
+        "exists": true,
+        "text": "为珍视的人创建一封「迟到」的信，设定未来时刻送达，让心意在最重要的一天准时抵达。",
+        "color": "rgb(74, 58, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "16.8px",
+        "fontWeight": "500",
+        "textShadow": "rgba(255, 255, 255, 0.5) 0px 1px 6px, rgba(255, 255, 255, 0.25) 0px 0px 15px",
+        "contrastRatio": "1.93",
+        "fgLuminance": "0.0465",
+        "bgLuminance": "0.0000",
+        "wcagAA": false,
+        "wcagAAA": false
+      },
+      "navLinks": {
+        "exists": true,
+        "text": "首页",
+        "color": "rgb(212, 118, 60)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "17.6px",
+        "fontWeight": "600",
+        "textShadow": "rgba(255, 255, 255, 0.4) 0px 1px 2px",
+        "contrastRatio": "6.46",
+        "fgLuminance": "0.2728",
+        "bgLuminance": "0.0000",
+        "wcagAA": true,
+        "wcagAAA": false
+      },
+      "logoText": {
+        "exists": true,
+        "text": "时光信笺",
+        "color": "rgb(45, 27, 14)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "22.4px",
+        "fontWeight": "800",
+        "textShadow": "rgba(255, 255, 255, 0.5) 0px 1px 2px",
+        "contrastRatio": "1.27",
+        "fgLuminance": "0.0137",
+        "bgLuminance": "0.0000",
+        "wcagAA": false,
+        "wcagAAA": false
+      }
+    },
+    "aurora": {
+      "name": "幻彩极光",
+      "heroTitle": {
+        "exists": true,
+        "text": "时光信笺让文字穿越时间",
+        "color": "rgb(45, 27, 14)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "38.4px",
+        "fontWeight": "700",
+        "textShadow": "rgba(255, 255, 255, 0.6) 0px 2px 8px, rgba(255, 255, 255, 0.3) 0px 0px 20px",
+        "contrastRatio": "1.27",
+        "fgLuminance": "0.0137",
+        "bgLuminance": "0.0000",
+        "wcagAA": false,
+        "wcagAAA": false
+      },
+      "heroSub": {
+        "exists": true,
+        "text": "为珍视的人创建一封「迟到」的信，设定未来时刻送达，让心意在最重要的一天准时抵达。",
+        "color": "rgb(74, 58, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "16.8px",
+        "fontWeight": "500",
+        "textShadow": "rgba(255, 255, 255, 0.5) 0px 1px 6px, rgba(255, 255, 255, 0.25) 0px 0px 15px",
+        "contrastRatio": "1.93",
+        "fgLuminance": "0.0465",
+        "bgLuminance": "0.0000",
+        "wcagAA": false,
+        "wcagAAA": false
+      },
+      "navLinks": {
+        "exists": true,
+        "text": "首页",
+        "color": "rgb(212, 118, 60)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "17.6px",
+        "fontWeight": "600",
+        "textShadow": "rgba(255, 255, 255, 0.4) 0px 1px 2px",
+        "contrastRatio": "6.46",
+        "fgLuminance": "0.2728",
+        "bgLuminance": "0.0000",
+        "wcagAA": true,
+        "wcagAAA": false
+      },
+      "logoText": {
+        "exists": true,
+        "text": "时光信笺",
+        "color": "rgb(45, 27, 14)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "22.4px",
+        "fontWeight": "800",
+        "textShadow": "rgba(255, 255, 255, 0.5) 0px 1px 2px",
+        "contrastRatio": "1.27",
+        "fgLuminance": "0.0137",
+        "bgLuminance": "0.0000",
+        "wcagAA": false,
+        "wcagAAA": false
+      }
+    },
+    "night": {
+      "name": "银河漫游",
+      "heroTitle": {
+        "exists": true,
+        "text": "时光信笺让文字穿越时间",
+        "color": "rgb(45, 27, 14)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "38.4px",
+        "fontWeight": "700",
+        "textShadow": "rgba(255, 255, 255, 0.6) 0px 2px 8px, rgba(255, 255, 255, 0.3) 0px 0px 20px",
+        "contrastRatio": "1.27",
+        "fgLuminance": "0.0137",
+        "bgLuminance": "0.0000",
+        "wcagAA": false,
+        "wcagAAA": false
+      },
+      "heroSub": {
+        "exists": true,
+        "text": "为珍视的人创建一封「迟到」的信，设定未来时刻送达，让心意在最重要的一天准时抵达。",
+        "color": "rgb(74, 58, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "16.8px",
+        "fontWeight": "500",
+        "textShadow": "rgba(255, 255, 255, 0.5) 0px 1px 6px, rgba(255, 255, 255, 0.25) 0px 0px 15px",
+        "contrastRatio": "1.93",
+        "fgLuminance": "0.0465",
+        "bgLuminance": "0.0000",
+        "wcagAA": false,
+        "wcagAAA": false
+      },
+      "navLinks": {
+        "exists": true,
+        "text": "首页",
+        "color": "rgb(212, 118, 60)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "17.6px",
+        "fontWeight": "600",
+        "textShadow": "rgba(255, 255, 255, 0.4) 0px 1px 2px",
+        "contrastRatio": "6.46",
+        "fgLuminance": "0.2728",
+        "bgLuminance": "0.0000",
+        "wcagAA": true,
+        "wcagAAA": false
+      },
+      "logoText": {
+        "exists": true,
+        "text": "时光信笺",
+        "color": "rgb(45, 27, 14)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "fontSize": "22.4px",
+        "fontWeight": "800",
+        "textShadow": "rgba(255, 255, 255, 0.5) 0px 1px 2px",
+        "contrastRatio": "1.27",
+        "fgLuminance": "0.0137",
+        "bgLuminance": "0.0000",
+        "wcagAA": false,
+        "wcagAAA": false
+      }
+    }
+  },
+  "consoleErrors": [],
+  "consoleErrorCount": 0,
+  "screenshots": [
+    "01-home-warm-theme.png",
+    "02-theme-panel.png",
+    "03-theme-starry-hero.png",
+    "04-theme-aurora-hero.png",
+    "05-theme-night-hero.png"
+  ]
+}

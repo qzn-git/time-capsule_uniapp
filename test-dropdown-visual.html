@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>下拉菜单修复对比</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #F5F0EB;
+    overflow-x: hidden; /* 模拟 uni-app body 限制 */
+    padding: 30px;
+  }
+  h2 { color: #5D4037; margin-bottom: 16px; font-size: 1rem; }
+
+  /* 模拟搜索筛选栏 */
+  .filter-row {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(255,255,255,0.85); border-radius: 12px;
+    padding: 16px 20px; margin-bottom: 24px;
+  }
+  .search-box {
+    flex: 1; min-width: 200px; height: 36px;
+    background: #F8F0E6; border-radius: 8px; padding: 0 12px;
+    display: flex; align-items: center;
+  }
+  .search-box span { color: #999; font-size: 0.85rem; }
+  .filter-selects { display: flex; gap: 10px; }
+
+  /* 筛选按钮 */
+  .filter-select {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 14px; background: #fff; border: 1px solid #E8E0D5;
+    border-radius: 8px; font-size: 0.85rem; color: #8B7355;
+    cursor: pointer; white-space: nowrap;
+  }
+  .select-arrow { font-size: 0.7rem; }
+
+  /* 下拉容器 */
+  .dropdown-wrapper { position: relative; }
+  .dropdown-item {
+    padding: 8px 16px; font-size: 0.85rem; color: #8B7355;
+    cursor: pointer; white-space: nowrap;
+  }
+  .dropdown-item:hover { background: #FFF5EB; color: #D4763C; }
+
+  /* ❌ 修复前：left:0，文字向右延伸，被 body overflow-x:hidden 裁剪 */
+  .dropdown-menu-bad {
+    position: absolute; top: calc(100% + 6px);
+    left: 0;
+    min-width: 100%; width: max-content;
+    background: #fff; border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    padding: 4px 0; z-index: 100;
+  }
+
+  /* ✅ 修复后：right:0，文字向左延伸，不超出页面 */
+  .dropdown-menu-good {
+    position: absolute; top: calc(100% + 6px);
+    right: 0;
+    min-width: 100%; width: max-content;
+    background: #fff; border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    padding: 4px 0; z-index: 100;
+  }
+
+  .section-label { font-size: 0.75rem; color: #999; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<h2>对比：修复前 vs 修复后</h2>
+
+<div class="section-label">❌ 修复前 (left:0 — 文字被页面右侧裁剪)</div>
+<div class="filter-row">
+  <div class="search-box"><span>🔍 搜索用户...</span></div>
+  <div class="filter-selects">
+    <div class="dropdown-wrapper">
+      <div class="filter-select">角色 <span class="select-arrow">▾</span></div>
+      <div class="dropdown-menu-bad">
+        <div class="dropdown-item">全部角色</div>
+        <div class="dropdown-item">普通用户</div>
+        <div class="dropdown-item">管理员</div>
+        <div class="dropdown-item">超级管理员</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section-label" style="margin-top: 80px;">✅ 修复后 (right:0 — 文字向左延伸，完整显示)</div>
+<div class="filter-row">
+  <div class="search-box"><span>🔍 搜索用户...</span></div>
+  <div class="filter-selects">
+    <div class="dropdown-wrapper">
+      <div class="filter-select">角色 <span class="select-arrow">▾</span></div>
+      <div class="dropdown-menu-good">
+        <div class="dropdown-item">全部角色</div>
+        <div class="dropdown-item">普通用户</div>
+        <div class="dropdown-item">管理员</div>
+        <div class="dropdown-item">超级管理员</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
