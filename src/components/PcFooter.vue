@@ -6,15 +6,6 @@
         <text class="pc-footer-logo">✉ 时光信笺</text>
         <p>让每一段值得被记住的情感<br>都能穿越时间，在最重要的时刻准时抵达。</p>
       </view>
-      <view class="pc-footer-qr">
-        <view class="qr-entry">
-          <text class="qr-entry-text">📱 小程序入口</text>
-          <view class="qr-popup">
-            <img class="qr-code" src="/static/qr-code.png" alt="微信小程序体验版">
-            <text class="qr-label">微信扫码体验</text>
-          </view>
-        </view>
-      </view>
       <view class="pc-footer-meta">
         <text>时光信笺 · 给未来写一封信</text>
       </view>

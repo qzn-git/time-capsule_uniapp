@@ -112,8 +112,8 @@ export default {
       }
       return false
     },
-    refreshDrafts() {
-      this.drafts = loadDrafts()
+    async refreshDrafts() {
+      this.drafts = await loadDrafts()
     },
     getContentPreview(content) {
       if (!content) return '（暂无内容）'
@@ -154,9 +154,9 @@ export default {
       this.deleteTargetId = draftId
       this.showDeleteConfirm = true
     },
-    doDelete() {
+    async doDelete() {
       if (this.deleteTargetId) {
-        deleteDraft(this.deleteTargetId)
+        await deleteDraft(this.deleteTargetId)
         this.refreshDrafts()
         uni.showToast({
           title: '草稿已删除',

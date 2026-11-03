@@ -1,0 +1,11 @@
+{
+  "name": "time-capsule-migrate-mock",
+  "version": "1.0.0",
+  "description": "时光信笺 一次性数据引导（幂等导入演示数据）",
+  "main": "index.js",
+  "dependencies": {
+    "@cloudbase/node-sdk": "^3.18.3",
+    "bcryptjs": "^3.0.3",
+    "ws": "^8.18.0"
+  }
+}

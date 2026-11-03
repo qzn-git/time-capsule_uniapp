@@ -18,12 +18,21 @@ export function formatDateShort(date) {
   return year + '年' + month + '月' + day + '日'
 }
 
+export function formatDateCompact(date) {
+  if (!date) return ''
+  const d = new Date(date)
+  const year = d.getFullYear()
+  const month = d.getMonth() + 1
+  const day = d.getDate()
+  return year + '.' + month + '.' + day
+}
+
 export function getCountdown(targetDate) {
   if (!targetDate) return ''
   const now = new Date()
   const target = new Date(targetDate)
   const diff = target - now
-  if (diff <= 0) return '已到解锁时间'
+  if (diff <= 0) return '已到送达时间'
   const days = Math.floor(diff / (1000 * 60 * 60 * 24))
   const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
   if (days > 365) {

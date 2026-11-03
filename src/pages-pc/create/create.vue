@@ -76,7 +76,17 @@
         />
       </view>
 
-      <view class="form-section">
+      <view class="form-section editor-section">
+        <view class="editor-deco-left">
+          <view class="deco-quill">🪶</view>
+          <view class="deco-line"></view>
+          <view class="deco-stamp">✉</view>
+        </view>
+        <view class="editor-deco-right">
+          <view class="deco-wax">🕯️</view>
+          <view class="deco-line"></view>
+          <view class="deco-heart">♡</view>
+        </view>
         <view class="form-label">信笺内容</view>
         <view class="editor-toolbar">
           <view class="toolbar-row">
@@ -88,18 +98,18 @@
               </picker>
             </view>
             <view class="toolbar-btn-wrapper">
-              <view class="toolbar-btn" @tap="formatText('bold')">
-                <text class="toolbar-icon">B</text>
+              <view class="toolbar-btn" @tap="formatText('alignLeft')">
+                <text class="toolbar-icon">⫷</text>
               </view>
             </view>
             <view class="toolbar-btn-wrapper">
-              <view class="toolbar-btn" @tap="formatText('italic')">
-                <text class="toolbar-icon italic">I</text>
+              <view class="toolbar-btn" @tap="formatText('alignCenter')">
+                <text class="toolbar-icon">≡</text>
               </view>
             </view>
             <view class="toolbar-btn-wrapper">
-              <view class="toolbar-btn" @tap="formatText('underline')">
-                <text class="toolbar-icon">U</text>
+              <view class="toolbar-btn" @tap="formatText('alignRight')">
+                <text class="toolbar-icon">⫸</text>
               </view>
             </view>
             <view class="toolbar-btn-wrapper">
@@ -115,35 +125,8 @@
               </view>
             </view>
           </view>
-          <view class="toolbar-row">
-            <view class="toolbar-btn-wrapper">
-              <view class="toolbar-btn" @tap="formatText('alignLeft')">
-                <text class="toolbar-icon">≡</text>
-              </view>
-            </view>
-            <view class="toolbar-btn-wrapper">
-              <view class="toolbar-btn" @tap="formatText('alignCenter')">
-                <text class="toolbar-icon">≡</text>
-              </view>
-            </view>
-            <view class="toolbar-btn-wrapper">
-              <view class="toolbar-btn" @tap="formatText('alignRight')">
-                <text class="toolbar-icon">≡</text>
-              </view>
-            </view>
-            <view class="toolbar-btn-wrapper">
-              <view class="toolbar-btn" @tap="insertImage">
-                <text class="toolbar-icon">📷</text>
-              </view>
-            </view>
-            <view class="toolbar-btn-wrapper">
-              <view class="toolbar-btn" @tap="showPaperModal = true">
-                <text class="toolbar-icon">📄</text>
-              </view>
-            </view>
-          </view>
         </view>
-        <view class="letter-paper" :class="['paper-' + selectedTemplate, 'line-' + selectedLine]">
+        <view class="letter-paper">
           <editor
             id="editor"
             class="letter-editor"
@@ -163,16 +146,10 @@
             <text class="resizer-icon">+</text>
           </view>
         </view>
-        <view class="ai-polish-row" v-if="mode !== 'reply'">
-          <view class="ai-polish-btn" @tap="openStyleSelect">
-            <text class="ai-polish-icon">💡</text>
-            <text>AI润色</text>
-          </view>
-        </view>
-      </view>
+    </view>
 
-      <view class="form-section" v-if="mode === 'create' || mode === 'edit'">
-        <view class="form-label">解锁日期</view>
+    <view class="form-section" v-if="mode === 'create' || mode === 'edit'">
+        <view class="form-label">送达时间</view>
         <view class="date-selector">
           <view class="date-date-row">
             <picker mode="selector" :range="yearOptions" @change="onYearChange">
@@ -214,7 +191,7 @@
             <text class="date-unit">分</text>
           </view>
         </view>
-        <view class="date-hint">信件将在所选日期自动解锁</view>
+        <view class="date-hint">信件将在所选时间自动送达</view>
         <view class="date-quick">
           <view class="date-quick-btn" v-for="days in quickDates" :key="days.value" @tap="setQuickDate(days.value)">
             {{ days.label }}
@@ -233,25 +210,6 @@
           </picker>
           <view class="province-clear" v-if="selectedProvince" @tap.stop="clearProvince">
             <text>✕</text>
-          </view>
-        </view>
-      </view>
-
-      <view class="form-section" v-if="mode === 'create' || mode === 'edit'">
-        <view class="form-label">信戳选择</view>
-        <view class="seal-selector">
-          <view
-            v-for="seal in seals"
-            :key="seal.id"
-            class="seal-option"
-            :class="{ active: selectedSeal === seal.id }"
-            @tap="selectedSeal = seal.id"
-          >
-            <view class="seal-option-circle" :class="'seal-' + seal.id">
-              <text v-if="seal.icon" class="seal-option-icon">{{ seal.icon }}</text>
-              <text v-else class="seal-option-empty">—</text>
-            </view>
-            <text class="seal-option-name">{{ seal.name }}</text>
           </view>
         </view>
       </view>
@@ -309,74 +267,6 @@
       </view>
     </view>
 
-    <view class="modal-mask" v-if="showPolishModal" @tap="closePolishModal">
-      <view class="modal-content polish-modal" @tap.stop>
-        <view class="modal-header">
-          <text class="modal-title">AI润色结果</text>
-          <text class="modal-close" @tap="closePolishModal">✕</text>
-        </view>
-        <view class="polish-style-bar">
-          <text class="polish-style-label">当前风格：</text>
-          <text class="polish-style-name">{{ currentStyleIcon }} {{ currentStyleName }}</text>
-        </view>
-        <view class="modal-body">
-          <view v-if="polishLoading" style="text-align:center; padding: 40rpx 0;">
-            <view class="polish-loading-text">正在润色中...</view>
-          </view>
-          <textarea
-            v-else
-            class="polish-textarea"
-            v-model="polishedText"
-            maxlength="2000"
-            auto-height
-          />
-        </view>
-        <view class="polish-actions">
-          <view class="polish-action-btn" @tap="changeStyle">
-            <text class="polish-action-icon">🎨</text>
-            <text>换风格</text>
-          </view>
-          <view class="polish-action-btn" @tap="rePolish">
-            <text class="polish-action-icon">🔄</text>
-            <text>重新润色</text>
-          </view>
-        </view>
-        <view class="modal-actions">
-          <view class="modal-btn cancel" @tap="closePolishModal">取消</view>
-          <view class="modal-btn confirm" @tap="applyPolish">使用润色结果</view>
-        </view>
-      </view>
-    </view>
-
-    <view class="modal-mask" v-if="showStyleModal" @tap="closeStyleModal">
-      <view class="modal-content style-modal" @tap.stop>
-        <view class="modal-header">
-          <text class="modal-title">选择润色风格</text>
-          <text class="modal-close" @tap="closeStyleModal">✕</text>
-        </view>
-        <view class="style-list">
-          <view
-            v-for="style in styleList"
-            :key="style.key"
-            class="style-item"
-            :class="{ active: selectedPolishStyle === style.key }"
-            @tap="selectStyle(style.key)"
-          >
-            <view class="style-icon">{{ style.icon }}</view>
-            <view class="style-info">
-              <view class="style-name">{{ style.name }}</view>
-              <view class="style-desc">{{ style.desc }}</view>
-            </view>
-            <view class="style-check" v-if="selectedPolishStyle === style.key">✓</view>
-          </view>
-        </view>
-        <view class="modal-actions">
-          <view class="modal-btn cancel" @tap="closeStyleModal">取消</view>
-          <view class="modal-btn confirm" @tap="confirmStyle">开始润色</view>
-        </view>
-      </view>
-    </view>
-
     <view class="modal-mask" v-if="showColorPicker" @tap="showColorPicker = false">
       <view class="modal-content color-modal" @tap.stop>
         <view class="modal-header">
@@ -398,87 +288,53 @@
       </view>
     </view>
 
-    <view class="modal-mask" v-if="showPaperModal" @tap="showPaperModal = false">
-      <view class="modal-content paper-modal" @tap.stop>
-        <view class="modal-header">
-          <text class="modal-title">选择信纸</text>
-          <text class="modal-close" @tap="showPaperModal = false">✕</text>
-        </view>
-        <view class="paper-modal-body">
-          <view class="paper-modal-section">
-            <view class="paper-modal-label">背景颜色</view>
-            <view class="paper-color-grid">
-              <view
-                v-for="tpl in templates"
-                :key="tpl.id"
-                class="paper-color-item"
-                :style="{ backgroundColor: tpl.color }"
-                :class="{ active: selectedTemplate === tpl.id }"
-                @tap="selectTemplate(tpl.id)"
-              >
-                <text class="paper-color-check" v-if="selectedTemplate === tpl.id">✓</text>
-              </view>
-            </view>
-          </view>
-          <view class="paper-modal-section">
-            <view class="paper-modal-label">线条样式</view>
-            <view class="paper-line-grid">
-              <view
-                v-for="line in lines"
-                :key="line.id"
-                class="paper-line-item"
-                :class="{ active: selectedLine === line.id }"
-                @tap="selectLine(line.id)"
-              >
-                <view class="line-preview" :class="'preview-' + line.id">
-                  <text class="line-preview-text">文</text>
-                </view>
-                <text class="line-check" v-if="selectedLine === line.id">✓</text>
-              </view>
-            </view>
-          </view>
-        </view>
-      </view>
-    </view>
-
     <!-- 信笺预览弹窗 -->
     <view class="modal-mask" v-if="showPreview" @tap="closePreview">
-      <view class="modal-content preview-modal" @tap.stop>
-        <view class="modal-header">
-          <text class="modal-title">信笺预览</text>
-          <text class="modal-close" @tap="closePreview">✕</text>
+      <view class="preview-letter-card" @tap.stop>
+        <!-- 关闭按钮 -->
+        <view class="preview-close-btn" @tap="closePreview">✕</view>
+        
+        <!-- 信笺背景 -->
+        <view class="letter-card-bg">
+          <image src="/static/lettercard.png" mode="aspectFill" class="letter-card-image" />
         </view>
-        <view class="preview-body">
-          <!-- 信笺内容 - 书信格式 -->
-          <view class="preview-letter" :class="['paper-' + selectedTemplate, 'line-' + selectedLine]" :style="{ backgroundColor: previewTemplateColor }">
-            <!-- 收信人称呼 -->
-            <view class="preview-recipient">
-              <text class="preview-recipient-label">致</text>
-              <text class="preview-recipient-name">{{ previewRecipientText }}</text>
-              <text>：</text>
-            </view>
-
-            <!-- 信笺正文 -->
-            <view class="preview-content">
-              <rich-text :nodes="previewContent"></rich-text>
-            </view>
-
-            <!-- 落款 + 信戳 -->
-            <view class="preview-signature">
-              <view class="preview-signature-row">
-                <view v-if="selectedSeal !== 'none'" class="preview-seal-overlay" :class="'seal-color-' + selectedSeal">
-                  <text class="preview-seal-icon">{{ getSealIcon(selectedSeal) }}</text>
-                </view>
-                <view class="preview-signature-name">{{ senderName }}</view>
-              </view>
-              <view class="preview-signature-date">写于 {{ createdDateStr }}<text v-if="selectedProvince"> · {{ selectedProvince }}</text></view>
-              <view class="preview-signature-sendto">寄往 {{ deliveryDateStr }}</view>
+        
+        <!-- 左上角：标题 -->
+        <view class="letter-title-area">
+          <text class="letter-title" v-if="letterTitle">{{ letterTitle }}</text>
+          <text class="letter-title-placeholder" v-else>（标题）</text>
+        </view>
+        
+        <!-- 左边区域：正文 -->
+        <view class="letter-content-area">
+          <!-- 称呼 -->
+          <view class="letter-greeting">
+            <text class="greeting-label">致</text>
+            <text class="greeting-name">{{ previewRecipientText }}</text>
+            <text class="greeting-colon">：</text>
+          </view>
+          <!-- 正文内容 -->
+          <view class="letter-body">
+            <rich-text :nodes="wrappedPreviewContent"></rich-text>
+          </view>
+        </view>
+        
+        <!-- 右上角：邮票和邮戳 -->
+        <view class="letter-stamp-area">
+          <view class="stamp-wrapper">
+            <image src="/static/stamp.png" mode="aspectFit" class="stamp-image" />
+            <!-- 邮戳放在邮票左下角1/4位置 -->
+            <view class="postmark-wrapper">
+              <image src="/static/postmark.png" mode="aspectFit" class="postmark-image" />
             </view>
           </view>
         </view>
-        <view class="modal-actions">
-          <view class="modal-btn cancel" @tap="closePreview">关闭</view>
-          <view class="modal-btn confirm" @tap="closePreview">确认</view>
+        
+        <!-- 右下角：落款区域 -->
+        <view class="letter-signature-area">
+          <view class="signature-sender">{{ senderName }}</view>
+          <view class="signature-date">写于 {{ createdDateStr }}</view>
+          <view class="signature-delivery">寄往 {{ deliveryDateStr }}</view>
         </view>
       </view>
     </view>
@@ -486,27 +342,11 @@
 </template>
 
 <script>
-import { loadLetters, saveLetters, loadUser, addDraft, updateDraft, getDraftById, deleteDraft } from '@/utils/storage.js'
+import { loadLetters, loadUser, addDraft, updateDraft, getDraftById, deleteDraft, createLetter, updateLetter } from '@/utils/storage.js'
 import { generateId, getDaysInMonth } from '@/utils/util.js'
-import { polishWithDelay, getStyleList } from '@/utils/ai-polish.js'
 import PcNav from '@/components/PcNav.vue'
 import PcFooter from '@/components/PcFooter.vue'
 import DynamicBackground from '@/components/DynamicBackground.vue'
-
-const TEMPLATES = [
-  { id: 'classic', name: '经典米白', color: '#FFFAF3' },
-  { id: 'warm', name: '暖黄信纸', color: '#FFF7ED' },
-  { id: 'pink', name: '淡粉信纸', color: '#FDF2F8' },
-  { id: 'ocean', name: '海洋蓝信纸', color: '#E8F4F8' },
-  { id: 'green', name: '薄荷绿信纸', color: '#E8F5E9' },
-  { id: 'vintage', name: '复古牛皮纸', color: '#F5E6D3' },
-  { id: 'starry', name: '星空信纸', color: '#5a5a8a' },
-  { id: 'night', name: '夜色信纸', color: '#505080' },
-  { id: 'lavender', name: '薰衣草紫', color: '#F3E8FF' },
-  { id: 'sunset', name: '日落橙', color: '#FFEDD5' },
-  { id: 'sakura', name: '樱花信纸', color: '#FFE4E6' },
-  { id: 'autumn', name: '秋叶金黄', color: '#FEF3C7' }
-]
 
 const FONT_FAMILIES = [
   { name: '系统默认', value: '' },
@@ -516,12 +356,6 @@ const FONT_FAMILIES = [
   { name: '黑体', value: 'SimHei, sans-serif' },
   { name: '仿宋', value: 'FangSong, serif' },
   { name: '思源宋体', value: '"Source Han Serif CN", "Noto Serif SC", serif' }
-]
-
-const LINES = [
-  { id: 'none', name: '空白' },
-  { id: 'ruled', name: '横线' },
-  { id: 'dot', name: '点阵' }
 ]
 
 const QUICK_DATES = [
@@ -552,18 +386,6 @@ const PROVINCES = [
   '香港', '澳门', '台湾'
 ]
 
-const SEALS = [
-  { id: 'none', name: '无', icon: '' },
-  { id: 'time', name: '时光印', icon: '⏳' },
-  { id: 'wax', name: '火漆印', icon: '🔥' },
-  { id: 'heart', name: '心形印', icon: '💝' },
-  { id: 'flower', name: '花押印', icon: '🌸' },
-  { id: 'star', name: '星月印', icon: '⭐' },
-  { id: 'butterfly', name: '蝴蝶印', icon: '🦋' },
-  { id: 'feather', name: '羽毛印', icon: '🪶' },
-  { id: 'leaf', name: '落叶印', icon: '🍂' }
-]
-
 export default {
   components: {
     PcNav,
@@ -575,7 +397,6 @@ export default {
       mode: 'create',
       editId: '',
       replyTo: '',
-      selectedTemplate: 'classic',
       letterTitle: '',
       letterContent: '',
       selectedYear: 0,
@@ -583,40 +404,28 @@ export default {
       selectedDay: 0,
       selectedHour: 0,
       selectedMinute: 0,
-      templates: TEMPLATES,
       quickDates: QUICK_DATES,
       selectedRecipient: 'self',
       recipientTypes: RECIPIENT_TYPES,
       contactType: 'email',
       contactValue: '',
-      lines: LINES,
-      selectedLine: 'none',
-      showPaperModal: false,
       tooltipText: '',
       recipientNickname: '',
       showSealAnimation: false,
       sealPhase: 0,
-      showPolishModal: false,
-      polishLoading: false,
-      polishedText: '',
-      showStyleModal: false,
-      selectedPolishStyle: 'warm',
-      styleList: [],
       originalDeliveryTime: '',
       titleInputFocus: false,
       editorCtx: null,
-      fontSizeOptions: ['20px', '22px', '24px', '26px', '28px', '30px'],
+      fontSizeOptions: ['14px', '16px', '18px', '20px', '22px', '24px', '25px'],
       currentFontSize: '20px',
       colorList: ['#333333', '#666666', '#999999', '#c97b56', '#e74c3c', '#e67e22', '#f39c12', '#27ae60', '#3498db', '#9b59b6', '#1abc9c', '#e91e63'],
       currentColor: '#333333',
       showColorPicker: false,
-      editorHeight: 400,
+      editorHeight: 800,
       showPreview: false,
       isPublic: false,
       selectedProvince: '',
       provinceList: PROVINCES,
-      selectedSeal: 'none',
-      seals: SEALS,
       draftId: '',
       currentTheme: 'warm'
     }
@@ -654,15 +463,7 @@ export default {
     sealButtonText() {
       if (this.mode === 'edit') return '保存修改'
       if (this.mode === 'reply') return '发送回信'
-      return '封印信笺'
-    },
-    currentStyleName() {
-      const style = this.styleList.find(s => s.key === this.selectedPolishStyle)
-      return style ? style.name : '温暖治愈'
-    },
-    currentStyleIcon() {
-      const style = this.styleList.find(s => s.key === this.selectedPolishStyle)
-      return style ? style.icon : '☀️'
+      return '投递信笺'
     },
     yearOptions() {
       const currentYear = new Date().getFullYear()
@@ -726,35 +527,58 @@ export default {
     previewContent() {
       return this.letterContent || '<span style="color:#999;">（信笺内容为空）</span>'
     },
+    wrappedPreviewContent() {
+      const content = this.letterContent || '<span style="color:#999;">（信笺内容为空）</span>'
+      const style = 'word-break:break-all !important;overflow-wrap:break-word !important;white-space:pre-wrap;max-width:310px;width:310px;display:block;box-sizing:border-box;'
+      const innerStyle = 'word-break:break-all !important;overflow-wrap:break-word !important;white-space:pre-wrap;max-width:310px !important;box-sizing:border-box;'
+      return `<div style="${style}"><div style="${innerStyle}">${content}</div></div>`
+    },
+    previewContentPlain() {
+      if (!this.letterContent || !this.letterContent.trim()) {
+        return '（信笺内容为空）'
+      }
+      let text = this.letterContent
+      text = text.replace(/<br\s*\/?>/gi, '\n')
+      text = text.replace(/<\/p>/gi, '\n')
+      text = text.replace(/<\/div>/gi, '\n')
+      text = text.replace(/<[^>]+>/g, '')
+      text = text.replace(/&nbsp;/g, ' ')
+      text = text.replace(/&amp;/g, '&')
+      text = text.replace(/&lt;/g, '<')
+      text = text.replace(/&gt;/g, '>')
+      text = text.replace(/&quot;/g, '"')
+      text = text.replace(/\n{3,}/g, '\n\n')
+      return text
+    },
     previewDate() {
       return this.createdDateStr
     },
     createdDateStr() {
       const now = new Date()
-      return now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日'
+      const date = now.getFullYear() + '.' + (now.getMonth() + 1) + '.' + now.getDate()
+      if (this.selectedProvince) {
+        return date + ' · ' + this.selectedProvince
+      }
+      return date
     },
     deliveryDateStr() {
       if (!this.selectedYear || !this.selectedMonth || !this.selectedDay) return '待选择'
-      return this.selectedYear + '年' + this.selectedMonth + '月' + this.selectedDay + '日'
-    },
-    previewTemplateColor() {
-      const tpl = this.templates.find(t => t.id === this.selectedTemplate)
-      return tpl ? tpl.color : '#FFFAF3'
+      return this.selectedYear + '.' + this.selectedMonth + '.' + this.selectedDay
     }
   },
-  onLoad(options) {
+  async onLoad(options) {
     if (this.checkAdminRedirect()) return
-    this.styleList = getStyleList()
+    if (this.checkEmailGate()) return
     if (options.mode === 'edit' && options.id) {
       this.mode = 'edit'
       this.editId = options.id
-      this.loadLetterForEdit(options.id)
+      await this.loadLetterForEdit(options.id)
     } else if (options.mode === 'reply' && options.id) {
       this.mode = 'reply'
       this.replyTo = options.id
     } else if (options.draftId) {
       this.draftId = options.draftId
-      this.loadDraftForEdit(options.draftId)
+      await this.loadDraftForEdit(options.draftId)
     } else {
       this.initDefaultDate()
     }
@@ -767,6 +591,23 @@ export default {
         setTimeout(() => {
           uni.redirectTo({ url: '/pages-pc/index/index' })
         }, 800)
+        return true
+      }
+      return false
+    },
+    // 邮箱是首发信笺的重要凭证：已登录但未补充邮箱时，先去补充邮箱
+    checkEmailGate() {
+      const user = loadUser()
+      if (user.hasLogin && !user.email) {
+        uni.showModal({
+          title: '请先补充邮箱',
+          content: '邮箱是首发信笺的重要凭证，请先在「我的」页补充邮箱后再写信',
+          confirmText: '去补充',
+          showCancel: false,
+          success: () => {
+            uni.redirectTo({ url: '/pages-pc/mine/mine' })
+          }
+        })
         return true
       }
       return false
@@ -793,11 +634,10 @@ export default {
       this.selectedHour = today.getHours()
       this.selectedMinute = today.getMinutes()
     },
-    loadLetterForEdit(id) {
-      const letters = loadLetters()
+    async loadLetterForEdit(id) {
+      const letters = await loadLetters()
       const letter = letters.find(l => l._id === id)
       if (letter) {
-        this.selectedTemplate = letter.templateId || 'classic'
         this.letterTitle = letter.title || ''
         this.letterContent = letter.content || ''
         this.originalDeliveryTime = letter.deliveryTime || ''
@@ -815,25 +655,14 @@ export default {
           this.contactValue = letter.recipient.contactValue || ''
           this.recipientNickname = letter.recipient.nickname || ''
         }
-        this.selectedLine = letter.lineStyle || 'none'
         this.selectedProvince = letter.location || ''
       }
-    },
-    selectTemplate(tplId) {
-      this.selectedTemplate = tplId
-    },
-    selectLine(lineId) {
-      this.selectedLine = lineId
     },
     showTooltip(text, event) {
       this.tooltipText = text
     },
     hideTooltip() {
       this.tooltipText = ''
-    },
-    onTemplateChange(e) {
-      const index = e.detail.value
-      this.selectedTemplate = this.templates[index].id
     },
     onContentInput() {
       this.checkCanSeal()
@@ -863,16 +692,13 @@ export default {
     clearProvince() {
       this.selectedProvince = ''
     },
-    loadDraftForEdit(draftId) {
-      const draft = getDraftById(draftId)
+    async loadDraftForEdit(draftId) {
+      const draft = await getDraftById(draftId)
       if (draft) {
         this.letterTitle = draft.title || ''
         this.letterContent = draft.content || ''
-        this.selectedTemplate = draft.templateId || 'classic'
-        this.selectedLine = draft.lineStyle || 'none'
         this.isPublic = draft.isPublic || false
         this.selectedProvince = draft.location || ''
-        this.selectedSeal = draft.seal || 'none'
         if (draft.recipient) {
           this.selectedRecipient = draft.recipient.type || 'self'
           this.contactType = draft.recipient.contactType || 'email'
@@ -890,15 +716,12 @@ export default {
         }
       }
     },
-    saveDraft() {
+    async saveDraft() {
       const draftData = {
         title: this.letterTitle,
         content: this.letterContent,
-        templateId: this.selectedTemplate,
-        lineStyle: this.selectedLine,
         isPublic: this.isPublic,
         location: this.selectedProvince,
-        seal: this.selectedSeal,
         deliveryYear: this.selectedYear,
         deliveryMonth: this.selectedMonth,
         deliveryDay: this.selectedDay,
@@ -915,9 +738,9 @@ export default {
       }
       if (this.draftId) {
         draftData._id = this.draftId
-        updateDraft(draftData)
+        await updateDraft(draftData)
       } else {
-        const draft = addDraft(draftData)
+        const draft = await addDraft(draftData)
         this.draftId = draft._id
       }
       uni.showToast({ title: '草稿已保存', icon: 'success' })
@@ -939,11 +762,11 @@ export default {
       this.selectedRecipient = key
       this.contactValue = ''
     },
-    onEditorReady() {
-      uni.createSelectorQuery().select('#editor').context((res) => {
+    async onEditorReady() {
+      uni.createSelectorQuery().select('#editor').context(async (res) => {
         this.editorCtx = res.context
         if (this.mode === 'edit' && this.editId) {
-          const letters = loadLetters()
+          const letters = await loadLetters()
           const letter = letters.find(l => l._id === this.editId)
           if (letter && letter.content) {
             this.editorCtx.setContents({
@@ -959,15 +782,6 @@ export default {
     formatText(type) {
       if (!this.editorCtx) return
       switch (type) {
-        case 'bold':
-          this.editorCtx.format('bold')
-          break
-        case 'italic':
-          this.editorCtx.format('italic')
-          break
-        case 'underline':
-          this.editorCtx.format('underline')
-          break
         case 'alignLeft':
           this.editorCtx.format('align', 'left')
           break
@@ -999,93 +813,6 @@ export default {
         this.editorCtx.format('color', color)
       }
     },
-    insertImage() {
-      uni.chooseImage({
-        count: 1,
-        sizeType: ['compressed'],
-        sourceType: ['album', 'camera'],
-        success: (res) => {
-          const tempFilePath = res.tempFilePaths[0]
-          if (this.editorCtx) {
-            this.editorCtx.insertImage({
-              src: tempFilePath,
-              success: () => {
-                uni.showToast({
-                  title: '图片已插入',
-                  icon: 'success'
-                })
-              }
-            })
-          }
-        }
-      })
-    },
-    openStyleSelect() {
-      const content = this.letterContent.trim()
-      if (!content || content.length < 10) {
-        uni.showToast({
-          title: '内容太短，无法润色',
-          icon: 'none'
-        })
-        return
-      }
-      this.showStyleModal = true
-    },
-    selectStyle(key) {
-      this.selectedPolishStyle = key
-    },
-    confirmStyle() {
-      this.showStyleModal = false
-      this.showPolishModal = true
-      this.doAIPolish()
-    },
-    closeStyleModal() {
-      this.showStyleModal = false
-    },
-    doAIPolish() {
-      // 从HTML中提取纯文本进行润色
-      const htmlContent = this.letterContent.trim()
-      const plainText = htmlContent.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim()
-      if (!plainText || plainText.length < 10) {
-        uni.showToast({
-          title: '内容太短，无法润色',
-          icon: 'none'
-        })
-        return
-      }
-      this.polishLoading = true
-      this.polishedText = ''
-      polishWithDelay(plainText, this.selectedPolishStyle, (err, result) => {
-        if (err) {
-          uni.showToast({
-            title: err,
-            icon: 'none'
-          })
-          this.showPolishModal = false
-          return
-        }
-        this.polishedText = result
-        this.polishLoading = false
-      })
-    },
-    changeStyle() {
-      this.showStyleModal = true
-    },
-    rePolish() {
-      this.doAIPolish()
-    },
-    closePolishModal() {
-      this.showPolishModal = false
-    },
-    applyPolish() {
-      // 将纯文本转为HTML并更新编辑器
-      const html = '<p>' + this.polishedText.replace(/\n/g, '<br>') + '</p>'
-      this.letterContent = html
-      if (this.editorCtx) {
-        this.editorCtx.setContents({ html: html })
-      }
-      this.showPolishModal = false
-    },
     startSeal() {
       if (!this.canSeal) {
         uni.showToast({
@@ -1112,11 +839,12 @@ export default {
         this.saveLetter()
       }, 3300)
     },
-    saveLetter() {
-      const letters = loadLetters()
+    async saveLetter() {
+      const letters = await loadLetters()
       const title = this.letterTitle.trim()
       const content = this.letterContent.trim()
       let deliveryTime = ''
+      try {
 
       if (this.mode !== 'reply') {
         const year = this.selectedYear
@@ -1137,8 +865,8 @@ export default {
         if (idx !== -1) {
           if (!letters[idx].replies) letters[idx].replies = []
           letters[idx].replies.push(reply)
+          await updateLetter(letters[idx]._id, letters[idx])
         }
-        saveLetters(letters)
         uni.showToast({
           title: '回信已发送',
           icon: 'success'
@@ -1154,7 +882,6 @@ export default {
         if (idx !== -1) {
           letters[idx].title = title
           letters[idx].content = content
-          letters[idx].templateId = this.selectedTemplate
           if (deliveryTime) letters[idx].deliveryTime = deliveryTime
           letters[idx].recipient = {
             type: this.selectedRecipient,
@@ -1162,14 +889,12 @@ export default {
             contactValue: this.contactValue.trim(),
             nickname: this.recipientNickname.trim()
           }
-          letters[idx].lineStyle = this.selectedLine
           letters[idx].isPublic = this.isPublic
           letters[idx].location = this.selectedProvince || ''
-          letters[idx].seal = this.selectedSeal
           letters[idx].senderName = this.senderName
           letters[idx].userId = loadUser()._id
+          await updateLetter(letters[idx]._id, letters[idx])
         }
-        saveLetters(letters)
         uni.showToast({
           title: '修改已保存',
           icon: 'success'
@@ -1196,19 +921,15 @@ export default {
         status: 'sealed',
         createdAt: new Date().toISOString(),
         openedAt: null,
-        templateId: this.selectedTemplate,
-        lineStyle: this.selectedLine,
         isPublic: this.isPublic,
         location: this.selectedProvince || '',
-        seal: this.selectedSeal,
         senderName: this.senderName,
         userId: user._id,
         recipient: recipientInfo,
         replies: []
       }
-      letters.unshift(newLetter)
-      saveLetters(letters)
-      if (this.draftId) { deleteDraft(this.draftId) }
+      await createLetter(newLetter)
+      if (this.draftId) { await deleteDraft(this.draftId) }
       uni.showToast({
         title: '信笺已封印！',
         icon: 'success'
@@ -1218,6 +939,9 @@ export default {
           url: '/pages-pc/letters/letters'
         })
       }, 500)
+      } catch (e) {
+        uni.showToast({ title: (e && e.message) || '操作失败，请重试', icon: 'none' })
+      }
     },
     goBack() {
       uni.navigateBack()
@@ -1229,7 +953,7 @@ export default {
       this.showPreview = false
     },
     increaseEditorHeight() {
-      if (this.editorHeight < 1200) {
+      if (this.editorHeight < 1600) {
         this.editorHeight += 100
       }
     },
@@ -1238,14 +962,6 @@ export default {
         this.editorHeight -= 100
       }
     },
-    getSealIcon(sealId) {
-      const seal = this.seals.find(s => s.id === sealId)
-      return seal ? seal.icon : ''
-    },
-    getSealName(sealId) {
-      const seal = this.seals.find(s => s.id === sealId)
-      return seal ? seal.name : ''
-    }
   }
 }
 </script>
@@ -1294,9 +1010,93 @@ export default {
     box-shadow: 0 4px 24px rgba(45, 27, 14, 0.06);
   }
 
+  .editor-section {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 10% 15%, rgba(255, 182, 193, 0.25) 0%, transparent 45%),
+      radial-gradient(ellipse at 90% 20%, rgba(200, 162, 255, 0.22) 0%, transparent 45%),
+      radial-gradient(ellipse at 20% 85%, rgba(186, 230, 253, 0.25) 0%, transparent 45%),
+      radial-gradient(ellipse at 85% 80%, rgba(255, 218, 185, 0.2) 0%, transparent 45%),
+      radial-gradient(ellipse at 50% 50%, rgba(255, 240, 245, 0.15) 0%, transparent 60%),
+      linear-gradient(135deg, #FFF5F8 0%, #F8F0FF 25%, #F0F8FF 50%, #FFF8F0 75%, #FFF5F8 100%);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 200% 200%;
+    animation: dreamyBgShift 20s ease-in-out infinite;
+    border: 1px solid rgba(255, 182, 193, 0.3);
+    box-shadow: 0 4px 30px rgba(200, 162, 255, 0.1), 0 4px 24px rgba(45, 27, 14, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  @keyframes dreamyBgShift {
+    0%, 100% { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0% 50%; }
+    50% { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 100% 50%; }
+  }
+
+
+
+  .editor-deco-left,
+  .editor-deco-right {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .editor-deco-left {
+    left: 30px;
+  }
+
+  .editor-deco-right {
+    right: 30px;
+  }
+
+  .deco-quill,
+  .deco-stamp,
+  .deco-wax,
+  .deco-heart {
+    font-size: 32px;
+    opacity: 0.5;
+    filter: drop-shadow(0 2px 8px rgba(200, 162, 255, 0.4));
+  }
+
+  .deco-quill {
+    animation: floatDeco 4s ease-in-out infinite;
+  }
+
+  .deco-stamp {
+    animation: floatDeco 4s ease-in-out infinite 1s;
+  }
+
+  .deco-wax {
+    animation: floatDeco 4s ease-in-out infinite 0.5s;
+  }
+
+  .deco-heart {
+    animation: floatDeco 4s ease-in-out infinite 1.5s;
+  }
+
+  @keyframes floatDeco {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .deco-line {
+    width: 2px;
+    height: 60px;
+    background: linear-gradient(180deg, transparent, rgba(200, 162, 255, 0.4), transparent);
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(200, 162, 255, 0.3);
+  }
+
   .form-label {
     font-size: 1rem;
     margin-bottom: 20rpx;
+    position: relative;
+    z-index: 3;
   }
 
   .recipient-selector {
@@ -1348,6 +1148,15 @@ export default {
     gap: 16rpx !important;
     overflow-x: auto;
     white-space: nowrap;
+    width: 310px;
+    max-width: 310px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    background: linear-gradient(180deg, #FAF3EB 0%, #F5EDE3 100%);
+    border: 1px solid rgba(201, 123, 86, 0.2);
+    border-bottom: none;
+    position: relative;
+    z-index: 3;
   }
 
   .toolbar-row {
@@ -1364,6 +1173,16 @@ export default {
   .letter-paper {
     border-radius: 0 0 12px 12px;
     padding: 32rpx;
+    width: 310px;
+    max-width: 310px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    background: #FFFFFF;
+    border: 1px solid rgba(201, 123, 86, 0.2);
+    border-top: none;
+    box-shadow: 0 2px 8px rgba(201, 123, 86, 0.06);
+    position: relative;
+    z-index: 3;
   }
 
   .letter-editor {
@@ -1371,6 +1190,9 @@ export default {
     font-size: 0.95rem;
     resize: vertical;
     max-height: 800px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .editor-resizer {
@@ -1379,18 +1201,6 @@ export default {
 
   .word-count {
     font-size: 0.8rem;
-  }
-
-  .ai-polish-btn {
-    padding: 10rpx 20rpx;
-    border-radius: 30px;
-    font-size: 0.85rem;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-
-  .ai-polish-btn:hover {
-    background: rgba(212, 118, 60, 0.15);
   }
 
   .date-selector {
@@ -1752,6 +1562,18 @@ export default {
 
   .modal-mask {
     max-width: none !important;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20rpx;
+    box-sizing: border-box;
   }
 
   .modal-content {
@@ -1794,240 +1616,365 @@ export default {
   }
 
   .preview-modal {
-    max-width: 640px;
-    max-height: 85vh;
+    max-width: 800px;
+    max-height: 90vh;
   }
 
   .preview-body {
-    padding: 24rpx 32rpx;
+    padding: 24rpx;
     overflow-y: auto;
-    max-height: 60vh;
-  }
-
-  .preview-letter {
-    padding: 48rpx 40rpx;
-    border-radius: 12px;
-    border: 1px solid #e8dfd4;
-    font-size: 16px;
-    line-height: 2;
-    color: #333;
-  }
-
-  .preview-recipient {
-    font-size: 1rem;
-    margin-bottom: 24rpx;
-    color: #2D1B0E;
-    font-weight: 500;
-  }
-
-  .preview-recipient-label {
-    color: #8B7355;
-  }
-
-  .preview-recipient-name {
-    font-weight: 600;
-    color: #D4763C;
-    font-size: 1.05rem;
-  }
-
-  .preview-content {
-    min-height: 120rpx;
-    margin-bottom: 32rpx;
-    word-break: break-word;
-  }
-
-  .preview-signature {
-    text-align: right;
-    padding-top: 32rpx;
-    border-top: 1px dashed #e8dfd4;
-  }
-
-  .preview-signature-row {
+    max-height: 75vh;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: flex-end;
-    gap: 10rpx;
-    margin-bottom: 6rpx;
   }
 
-  .preview-signature-name {
-    font-size: 1rem;
-    font-weight: 600;
-    color: #2D1B0E;
+  /* 信笺卡片容器 */
+  .preview-letter-card {
+    position: relative;
+    width: 780px;
+    height: 500px;
+    border-radius: 8rpx;
+    overflow: hidden;
+    box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.2);
+    background: #FDF5E6;
+    border: 1px solid #E8DFD4;
   }
 
-  .preview-signature-date {
-    font-size: 0.85rem;
-    color: #8B7355;
-  }
-
-  .preview-signature-sendto {
-    font-size: 0.85rem;
-    color: #8B7355;
-    margin-top: 4rpx;
-  }
-
-  .preview-signature-loc {
-    font-size: 0.85rem;
-    color: #8B7355;
-    margin-top: 4rpx;
-  }
-
-  .preview-seal-overlay {
-    flex-shrink: 0;
-    width: 113rpx;
-    height: 113rpx;
-    border-radius: 50%;
+  /* 关闭按钮 */
+  .preview-close-btn {
+    position: absolute;
+    top: 16rpx;
+    right: 16rpx;
+    width: 48rpx;
+    height: 48rpx;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 3rpx solid;
-    transform: rotate(-12deg);
-    opacity: 0.65;
-    pointer-events: none;
+    background: rgba(0, 0, 0, 0.5);
+    color: white;
+    border-radius: 50%;
+    font-size: 24rpx;
+    cursor: pointer;
+    z-index: 100;
+    transition: all 0.2s;
   }
 
-  .preview-seal-icon {
-    font-size: 56rpx;
-    line-height: 1;
+  .preview-close-btn:hover {
+    background: rgba(0, 0, 0, 0.7);
+    transform: scale(1.1);
   }
 
-  .preview-seal-overlay.seal-color-time   { border-color: #C97B56; color: #C97B56; }
-  .preview-seal-overlay.seal-color-wax    { border-color: #D4352B; color: #D4352B; }
-  .preview-seal-overlay.seal-color-heart  { border-color: #E8577C; color: #E8577C; }
-  .preview-seal-overlay.seal-color-flower { border-color: #D4763C; color: #D4763C; }
-  .preview-seal-overlay.seal-color-star   { border-color: #8B7355; color: #8B7355; }
-  .preview-seal-overlay.seal-color-butterfly { border-color: #9B59B6; color: #9B59B6; }
-  .preview-seal-overlay.seal-color-feather { border-color: #5DADE2; color: #5DADE2; }
-  .preview-seal-overlay.seal-color-leaf   { border-color: #7D8B4A; color: #7D8B4A; }
-
-  .preview-letter.paper-starry .preview-seal-overlay,
-  .preview-letter.paper-night .preview-seal-overlay {
-    opacity: 0.75;
+  /* 信笺背景图片 */
+  .letter-card-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #FDF5E6;
   }
 
-  .preview-letter.paper-starry,
-  .preview-letter.paper-night {
-    color: #fff;
+  .letter-card-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
-  .preview-letter.paper-starry .preview-recipient,
-  .preview-letter.paper-night .preview-recipient {
-    color: #fff;
+  /* 左上角：标题区域 */
+  .letter-title-area {
+    position: absolute;
+    top: 6%;
+    left: 8%;
+    z-index: 1;
   }
 
-  .preview-letter.paper-starry .preview-recipient-label,
-  .preview-letter.paper-night .preview-recipient-label {
-    color: rgba(255,255,255,0.7);
+  .letter-title {
+    font-size: 28rpx;
+    color: #3D2E1F;
+    font-weight: 600;
+    font-family: 'STKaiti', 'Kaiti SC', serif;
+    letter-spacing: 2rpx;
   }
 
-  .preview-letter.paper-starry .preview-recipient-name,
-  .preview-letter.paper-night .preview-recipient-name {
-    color: #FFE44D;
+  .letter-title-placeholder {
+    font-size: 24rpx;
+    color: #9B8B7A;
+    font-family: 'STKaiti', 'Kaiti SC', serif;
+    font-style: italic;
   }
 
-  .preview-letter.paper-starry .preview-signature,
-  .preview-letter.paper-night .preview-signature {
-    border-top-color: rgba(255,255,255,0.3);
+  /* 左边区域：正文 */
+  .letter-content-area {
+    position: absolute;
+    top: 15%;
+    left: 8%;
+    width: 310px;
+    bottom: 20%;
+    z-index: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    max-width: 310px;
   }
 
-  .preview-letter.paper-starry .preview-signature-name,
-  .preview-letter.paper-night .preview-signature-name {
-    color: #fff;
+  .letter-greeting {
+    display: flex;
+    align-items: baseline;
+    margin-bottom: 20rpx;
   }
 
-  .preview-letter.paper-starry .preview-signature-date,
-  .preview-letter.paper-night .preview-signature-date {
-    color: rgba(255,255,255,0.7);
+  .greeting-label {
+    font-size: 28rpx;
+    color: #3D2E1F;
+    font-family: 'STKaiti', 'Kaiti SC', serif;
+    margin-right: 8rpx;
+  }
+
+  .greeting-name {
+    font-size: 28rpx;
+    color: #3D2E1F;
+    font-weight: 600;
+    font-family: 'STKaiti', 'Kaiti SC', serif;
+    letter-spacing: 2rpx;
+  }
+
+  .greeting-colon {
+    font-size: 28rpx;
+    color: #3D2E1F;
+    font-family: 'STKaiti', 'Kaiti SC', serif;
+  }
+
+  .letter-body {
+    font-size: 20px;
+    color: #2D1B0E;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    word-break: break-all !important;
+    overflow-wrap: break-word !important;
+    max-width: 310px;
+    width: 310px;
+    display: block;
+    box-sizing: border-box;
+  }
+
+  .letter-body-text {
+    font-size: 20px;
+    color: #2D1B0E;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    word-break: break-all;
+    overflow-wrap: break-word;
+    display: block;
+    width: 310px;
+    max-width: 310px;
+    box-sizing: border-box;
+  }
+
+  .letter-body /deep/ * {
+    word-break: break-all !important;
+    overflow-wrap: break-word !important;
+    max-width: 100% !important;
+    white-space: pre-wrap !important;
+  }
+
+  /* 右上角：邮票区域 */
+  .letter-stamp-area {
+    position: absolute;
+    top: 2%;
+    right: 3%;
+    z-index: 1;
+  }
+
+  .stamp-wrapper {
+    position: relative;
+    width: 252rpx;
+    height: 252rpx;
+  }
+
+  .stamp-image {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* 邮戳放在邮票左下角1/4位置 */
+  .postmark-wrapper {
+    position: absolute;
+    bottom: -30px;
+    left: -10px;
+    width: 144rpx;
+    height: 144rpx;
+    z-index: 2;
+  }
+
+  .postmark-image {
+    width: 100%;
+    height: 100%;
+    opacity: 0.85;
+  }
+
+  /* 右下角：落款区域 */
+  .letter-signature-area {
+    position: absolute;
+    bottom: 28%;
+    right: 18%;
+    width: 240rpx;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4rpx;
+  }
+
+  .signature-sender {
+    font-size: 29rpx;
+    color: #3D2E1F;
+    font-weight: 600;
+    font-family: 'STKaiti', 'Kaiti SC', serif;
+    letter-spacing: 2rpx;
+  }
+
+  .signature-date {
+    font-size: 24rpx;
+    color: #5C4033;
+    font-family: 'STKaiti', 'Kaiti SC', serif;
+  }
+
+  .signature-delivery {
+    font-size: 24rpx;
+    color: #5C4033;
+    font-family: 'STKaiti', 'Kaiti SC', serif;
   }
 }
 
-.polish-modal {
-  max-height: 85vh;
-}
-.polish-style-bar {
+/* 信封选择器 - 与信戳样式一致 */
+.envelope-selector {
   display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.envelope-option {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  padding: 0 30rpx 20rpx;
-  border-bottom: 1rpx solid #f0e6d8;
+  gap: 8rpx;
+  padding: 12rpx 8rpx;
+  border-radius: 12rpx;
+  border: 2rpx solid transparent;
+  min-width: 80rpx;
+  cursor: pointer;
+  transition: all 0.2s;
 }
-.polish-style-label {
-  font-size: 26rpx;
-  color: #999;
+
+.envelope-option:hover {
+  background: #faf6f0;
 }
-.polish-style-name {
-  font-size: 28rpx;
-  color: #c97b56;
-  font-weight: 500;
+
+.envelope-option.active {
+  background: #fff8f0;
+  border-color: #D4763C;
 }
-.polish-actions {
-  display: flex;
-  gap: 20rpx;
-  padding: 20rpx 30rpx;
-  border-top: 1rpx solid #f0e6d8;
+
+.envelope-option-preview {
+  width: 56rpx;
+  height: 42rpx;
+  border-radius: 6rpx;
+  overflow: hidden;
 }
-.polish-action-btn {
-  flex: 1;
+
+.env-preview-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.env-flap {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 28rpx solid transparent;
+  border-right: 28rpx solid transparent;
+  border-top: 16rpx solid;
+}
+
+.env-body {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 28rpx;
+  border-radius: 0 0 6rpx 6rpx;
+}
+
+.env-seal {
+  position: absolute;
+  top: -8rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 20rpx;
+  height: 20rpx;
+  border-radius: 50%;
+  background: #C97B56;
+  border: 1rpx solid #8B5A3C;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8rpx;
-  padding: 16rpx 0;
-  background: #faf6f0;
-  border-radius: 12rpx;
-  font-size: 26rpx;
-  color: #8b6f5a;
 }
-.polish-action-btn:active {
-  background: #f0e6d8;
+
+.env-seal-icon {
+  font-size: 10rpx;
+  color: white;
 }
-.polish-action-icon {
-  font-size: 32rpx;
+
+.env-seal-empty {
+  width: 14rpx;
+  height: 14rpx;
+  top: -6rpx;
 }
-.style-modal {
-  max-height: 80vh;
+
+/* 信封样式变体 */
+.env-preview-bamboo .env-flap { border-top-color: #8B7355; }
+.env-preview-bamboo .env-body { background: #D4C5B0; }
+.env-preview-bamboo .env-seal { background: #6B8E6B; border-color: #4A6A4A; }
+
+.env-preview-paper .env-flap { border-top-color: #C97B56; }
+.env-preview-paper .env-body { background: #F5E6D3; }
+.env-preview-paper .env-seal { background: #C4564A; border-color: #8B3A3A; }
+
+.env-preview-scroll .env-flap { border-top-color: #D4A574; }
+.env-preview-scroll .env-body { background: #E8D5BF; }
+.env-preview-scroll .env-seal { background: #C97B56; border-color: #8B5A3C; }
+
+.env-preview-wooden .env-flap { border-top-color: #6B4423; }
+.env-preview-wooden .env-body { background: #8B7355; }
+.env-preview-wooden .env-seal { background: #A0C49D; border-color: #5A7A58; }
+
+.env-preview-kraft .env-flap { border-top-color: #C97B56; }
+.env-preview-kraft .env-body { background: #D4B896; }
+.env-preview-kraft .env-seal { background: #8B4513; border-color: #5D2E0C; }
+
+.env-preview-chinese .env-flap { border-top-color: #8B4513; }
+.env-preview-chinese .env-body { background: #FDF5E6; }
+.env-preview-chinese .env-seal { background: #C41E3A; border-color: #8B0000; }
+
+.env-preview-translucent .env-flap { border-top-color: rgba(212, 184, 150, 0.6); }
+.env-preview-translucent .env-body { background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(212, 184, 150, 0.4); }
+.env-preview-translucent .env-seal { background: rgba(201, 123, 86, 0.7); border-color: rgba(139, 90, 60, 0.7); }
+
+.env-preview-pocket .env-flap { border-top-color: #D4C5B0; }
+.env-preview-pocket .env-body { background: #FFFAF3; border: 1rpx solid #E8DFD4; }
+.env-preview-pocket .env-seal { background: #8B7355; border-color: #5C4A3A; }
+
+.envelope-option-name {
+  font-size: 22rpx;
+  color: #8B7355;
+  white-space: nowrap;
 }
-.style-list {
-  max-height: 60vh;
-  overflow-y: auto;
-  padding: 10rpx 0;
-}
-.style-item {
-  display: flex;
-  align-items: center;
-  padding: 24rpx 30rpx;
-  gap: 20rpx;
-  border-bottom: 1rpx solid #f5f0e8;
-}
-.style-item:active {
-  background: #faf6f0;
-}
-.style-item.active {
-  background: #fff8f0;
-}
-.style-icon {
-  font-size: 48rpx;
-  width: 64rpx;
-  text-align: center;
-}
-.style-info {
-  flex: 1;
-}
-.style-name {
-  font-size: 30rpx;
-  color: #333;
-  font-weight: 500;
-  margin-bottom: 6rpx;
-}
-.style-desc {
-  font-size: 24rpx;
-  color: #999;
-}
-.style-check {
-  font-size: 36rpx;
-  color: #c97b56;
-  font-weight: bold;
-}
+
 .recipient-selector {
   display: flex;
   flex-wrap: wrap;
@@ -2795,5 +2742,17 @@ export default {
 .preview-letter.paper-starry .preview-signature-date,
 .preview-letter.paper-night .preview-signature-date {
   color: rgba(255,255,255,0.7);
+}
+</style>
+
+<style>
+.letter-body rich-text,
+.letter-body rich-text *,
+.preview-letter-card .letter-body rich-text,
+.preview-letter-card .letter-body rich-text * {
+  word-break: break-all !important;
+  overflow-wrap: break-word !important;
+  white-space: pre-wrap !important;
+  max-width: 100% !important;
 }
 </style>

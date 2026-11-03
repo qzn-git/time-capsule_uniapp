@@ -84,37 +84,12 @@
     <PcFooter></PcFooter>
 
     <!-- 信笺预览弹窗 -->
-    <view class="letter-preview-mask" v-if="showPreviewModal && previewLetter" @click="closePreviewModal">
-      <view class="letter-preview-modal" @click.stop>
-        <view class="preview-modal-header">
-          <text class="preview-modal-download" @click="saveLetterImage">⬇</text>
-          <text class="preview-modal-close" @click="closePreviewModal">✕</text>
-        </view>
-        <view class="preview-modal-body">
-          <view class="preview-letter-paper" ref="letterPaper" :class="'paper-' + (previewLetter.templateId || 'classic')">
-            <view class="preview-recipient">
-              <text class="preview-recipient-label">致</text>
-              <text class="preview-recipient-name">{{ getRecipientName(previewLetter) }}</text>
-              <text>：</text>
-            </view>
-            <view class="preview-content">
-              <rich-text v-if="previewLetter.content" :nodes="previewLetter.content"></rich-text>
-              <text v-else class="preview-empty">（信笺内容为空）</text>
-            </view>
-            <view class="preview-signature">
-              <view class="preview-signature-row">
-                <view v-if="previewLetter.seal && previewLetter.seal !== 'none'" class="preview-seal-overlay" :class="'seal-color-' + previewLetter.seal">
-                  <text class="preview-seal-icon">{{ getSealIcon(previewLetter.seal) }}</text>
-                </view>
-                <view class="preview-signature-name">{{ getSenderName(previewLetter) }}</view>
-              </view>
-              <view class="preview-signature-date">写于 {{ formatDateShort(previewLetter.createdAt) }}<text v-if="previewLetter.location"> · {{ previewLetter.location }}</text></view>
-              <view class="preview-signature-sendto">寄往 {{ formatDateShort(previewLetter.deliveryTime) }}</view>
-            </view>
-          </view>
-        </view>
-      </view>
-    </view>
+    <PcLetterPreview
+      :visible="showPreviewModal"
+      :letter="previewLetter"
+      :sender-name="getPreviewSenderName()"
+      @close="closePreviewModal"
+    />
 
     <!-- 登录/注册弹窗 -->
     <view class="modal-mask" v-if="showLoginModal" @tap="closeLoginModal">
@@ -189,16 +164,6 @@
             {{ loginStep === 'register' ? '注册' : '登录' }}
           </view>
         </view>
-        <!-- 微信登录 -->
-        <view class="wechat-login-wrap">
-          <view class="wechat-divider">
-            <text>或</text>
-          </view>
-          <view class="wechat-btn" @tap="loginByWechat">
-            <text class="wechat-icon">💬</text>
-            <text>微信扫码登录</text>
-          </view>
-        </view>
       </view>
     </view>
 
@@ -206,98 +171,21 @@
 </template>
 
 <script>
-import { loadLetters, saveLetters, loadUser, saveUser, checkAdmin, verifyAdmin, addUser } from '@/utils/storage.js'
+import { loadLetters, loadUser, saveUser, deleteLetter, createLetter, MOCK_LETTERS } from '@/utils/storage.js'
+import { useUserStore } from '@/store/user.js'
 import PcNav from '@/components/PcNav.vue'
 import PcFooter from '@/components/PcFooter.vue'
 import DynamicBackground from '@/components/DynamicBackground.vue'
+import PcLetterPreview from '@/components/PcLetterPreview.vue'
 
 const MOCK_PREFIX = 'mock_'
-
-const MOCK_LETTERS = [
-  {
-    _id: 'mock_1',
-    title: '给三年后的自己',
-    content: '现在的你正在为一个叫"时光信笺"的项目熬夜写代码，窗外的星星很亮，电脑屏幕映照着你疲惫却坚定的脸庞。不知道三年后的你是否还在做这件事，是否已经把它变成了一个真实的产品，被很多人使用和喜爱。不管怎样，此刻的你很充实，也很幸福。希望三年后的你，依然保持着这份对生活的热诚，眼里依然有光。',
-    deliveryTime: '2029-07-14T08:00:00Z',
-    status: 'sealed',
-    createdAt: '2026-07-14T08:00:00Z',
-    openedAt: null,
-    templateId: 'classic',
-    isPublic: true,
-    replies: []
-  },
-  {
-    _id: 'mock_4',
-    title: '结婚十周年快乐',
-    content: '亲爱的，今晚在婚礼上你哭得像个孩子，我笑着帮你擦眼泪，心里却也酸酸的。十年后的今天，希望我们还是现在这个样子——吵吵闹闹却又离不开彼此。那时候我们的孩子应该已经上小学了吧，希望我们依然能抽出时间单独旅行，重温恋爱时的美好。',
-    recipient: { type: 'lover' },
-    deliveryTime: '2036-07-14T20:00:00Z',
-    status: 'sealed',
-    createdAt: '2026-07-14T20:00:00Z',
-    openedAt: null,
-    templateId: 'warm',
-    isPublic: true,
-    replies: []
-  },
-  {
-    _id: 'mock_2',
-    title: '写给宝宝的三岁生日',
-    content: '亲爱的宝贝，写这封信的时候你刚刚来到这个世界，小小的、暖暖的，躺在我的怀里睡得很香。三年过去了，你现在会跑会跳，会叫妈妈了。妈妈不奢望你以后有多大的出息，只希望你健康、快乐，拥有一个无忧无虑的童年。爸爸妈妈永远爱你。',
-    recipient: { nickname: '宝宝' },
-    deliveryTime: '2026-07-14T08:00:00Z',
-    status: 'delivered',
-    createdAt: '2023-07-14T08:00:00Z',
-    openedAt: null,
-    templateId: 'pink',
-    isPublic: true,
-    replies: []
-  },
-  {
-    _id: 'mock_5',
-    title: '考研前一天晚上',
-    content: '明天就要考研了。今晚翻来覆去睡不着，索性起来写封信。这一年来，你放弃了很多娱乐，每天早出晚归，图书馆的座位见证了你的努力。不管结果如何，你已经很棒了。给一年后的自己——加油，你可以的！',
-    recipient: { type: 'self' },
-    deliveryTime: '2026-07-14T23:30:00Z',
-    status: 'delivered',
-    createdAt: '2025-12-25T23:30:00Z',
-    openedAt: null,
-    templateId: 'ocean',
-    isPublic: true,
-    replies: []
-  },
-  {
-    _id: 'mock_3',
-    title: '毕业那天的未说出口的话',
-    content: '老王，毕业那天我其实想跟你说很多话，但当时忙乱又感伤，什么都没说出口。四年的大学时光，我们一起逃课、一起熬夜复习、一起追过同一个女孩。那些日子真的很美好。有空聚聚吧，我请客，老地方见。',
-    recipient: { nickname: '老王' },
-    deliveryTime: '2024-06-28T22:00:00Z',
-    status: 'delivered',
-    createdAt: '2023-06-28T22:00:00Z',
-    openedAt: '2024-06-28T22:15:00Z',
-    templateId: 'green',
-    isPublic: true,
-    replies: []
-  },
-  {
-    _id: 'mock_6',
-    title: '离家前一天写给爸妈',
-    content: '爸妈，明天我就要坐火车去深圳了。有些话当面说不出口，就写在这里吧。这些年你们辛苦了，把我养大，供我读书。到了那边我会照顾好自己的，每周都会给家里打电话。你们也要保重身体，不要太辛苦了。',
-    recipient: { nickname: '爸妈' },
-    deliveryTime: '2024-03-01T01:20:00Z',
-    status: 'delivered',
-    createdAt: '2023-08-30T01:20:00Z',
-    openedAt: '2024-03-01T01:50:00Z',
-    templateId: 'vintage',
-    isPublic: true,
-    replies: []
-  }
-]
 
 export default {
   components: {
     PcNav,
     PcFooter,
-    DynamicBackground
+    DynamicBackground,
+    PcLetterPreview
   },
   data() {
     return {
@@ -422,9 +310,9 @@ export default {
         this.doAccountLogin()
       }
     },
-    refreshData() {
+    async refreshData() {
       this.user = loadUser()
-      const letters = loadLetters()
+      const letters = await loadLetters()
       // 管理员清空信笺数据
       if (this.user && this.user.isAdmin) {
         this.userLetters = []
@@ -493,60 +381,11 @@ export default {
       }
       return map[sealId] || ''
     },
-    async saveLetterImage() {
-      try {
-        uni.showLoading({ title: '生成中...' })
-        const html2canvas = await this.loadHtml2canvas()
-        const el = this.$refs.letterPaper
-        const element = (el && el.$el) || el || document.querySelector('.letter-preview-modal .preview-letter-paper')
-        if (!element || !(element instanceof HTMLElement)) {
-          uni.hideLoading()
-          uni.showToast({ title: '元素未找到', icon: 'none' })
-          return
-        }
-        const canvas = await html2canvas(element, {
-          backgroundColor: null,
-          scale: 2,
-          useCORS: true,
-          logging: false
-        })
-        const dataUrl = canvas.toDataURL('image/png')
-        const link = document.createElement('a')
-        link.download = `时光信笺_${new Date().getTime()}.png`
-        link.href = dataUrl
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-        uni.hideLoading()
-        uni.showToast({ title: '保存成功', icon: 'success' })
-      } catch (e) {
-        uni.hideLoading()
-        uni.showToast({ title: '保存失败：' + (e.message || ''), icon: 'none', duration: 3000 })
-        console.error('saveLetterImage error:', e)
+    getPreviewSenderName() {
+      if (this.previewLetter) {
+        return this.getSenderName(this.previewLetter)
       }
-    },
-    loadHtml2canvas() {
-      if (window.html2canvas) return Promise.resolve(window.html2canvas)
-      return new Promise((resolve, reject) => {
-        const script = document.createElement('script')
-        const cdnList = [
-          'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
-          'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'
-        ]
-        let index = 0
-        const tryLoad = () => {
-          if (index >= cdnList.length) {
-            uni.showToast({ title: '截图库加载失败，请检查网络', icon: 'none' })
-            reject(new Error('html2canvas load failed'))
-            return
-          }
-          script.src = cdnList[index++]
-          script.onload = () => resolve(window.html2canvas)
-          script.onerror = tryLoad
-          document.head.appendChild(script)
-        }
-        tryLoad()
-      })
+      return ''
     },
     formatDateShort(dateStr) {
       if (!dateStr) return ''
@@ -566,9 +405,9 @@ export default {
         const years = Math.floor(days / 365)
         const remainingDays = days % 365
         if (years > 0) {
-          return `还有${years}年${remainingDays}天解锁`
+          return `还有${years}年${remainingDays}天送达`
         }
-        return `还有${days}天解锁`
+        return `还有${days}天送达`
       } else {
         return letter.openedAt ? '拆封于' + this.formatDateShort(letter.openedAt) : '待拆封'
       }
@@ -596,45 +435,7 @@ export default {
       this.loginStep = 'login'
       this.registerForm = { account: '', password: '', confirmPassword: '' }
     },
-    loginByWechat() {
-      uni.showLoading({ title: '登录中...' })
-      uni.login({
-        provider: 'weixin',
-        success: (loginRes) => {
-          // 模拟获取用户信息
-          setTimeout(() => {
-            uni.hideLoading()
-            const mockUser = {
-              nickName: '微信用户' + Math.floor(Math.random() * 10000),
-              avatarUrl: '',
-              hasLogin: true,
-              isAdmin: false,
-              phone: '',
-              email: ''
-            }
-            saveUser(mockUser)
-            this.user = { ...mockUser }
-            this.showLoginModal = false
-            if (this.$refs.pcNavRef) {
-              this.$refs.pcNavRef.loadUserData()
-            }
-            uni.showToast({
-              title: '登录成功',
-              icon: 'success'
-            })
-          }, 1000)
-        },
-        fail: () => {
-          uni.hideLoading()
-          uni.showToast({
-            title: '登录失败',
-            icon: 'none'
-          })
-        }
-      })
-    },
-    doAccountLogin() {
-      console.log('doAccountLogin called', this.accountForm)
+    async doAccountLogin() {
       const { account, password } = this.accountForm
       if (!account.trim() || !password.trim()) {
         uni.showToast({
@@ -643,86 +444,29 @@ export default {
         })
         return
       }
-      console.log('account:', account.trim(), 'password:', password)
-      // 管理员账号校验
-      if (checkAdmin(account.trim())) {
-        console.log('admin account detected')
-        if (!verifyAdmin(account.trim(), password)) {
-          console.log('admin password wrong')
-          uni.showToast({
-            title: '管理员密码错误',
-            icon: 'none'
-          })
-          return
-        }
-        console.log('admin login success')
-        const isPhone = /^1[3-9]\d{9}$/.test(account.trim())
-        const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.trim())
-        const mockUser = {
-          nickName: '管理员',
-          avatarUrl: '',
-          hasLogin: true,
-          isAdmin: true,
-          phone: isPhone ? account.trim() : '',
-          email: isEmail ? account.trim() : ''
-        }
-        saveUser(mockUser)
-        this.user = { ...mockUser }
+      try {
+        const userStore = useUserStore()
+        const user = await userStore.login(account.trim(), password)
+        const sessionUser = { ...user, hasLogin: true }
+        saveUser(sessionUser)
+        this.user = sessionUser
         this.showLoginModal = false
         this.accountForm = { account: '', password: '' }
         if (this.$refs.pcNavRef) {
           this.$refs.pcNavRef.loadUserData()
         }
         uni.showToast({
-          title: '管理员登录成功',
+          title: '登录成功',
           icon: 'success'
         })
-        return
+      } catch (e) {
+        uni.showToast({
+          title: (e && e.message) || '登录失败',
+          icon: 'none'
+        })
       }
-      // 检查账号格式
-      const isPhone = /^1[3-9]\d{9}$/.test(account.trim())
-      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.trim())
-      // 模拟登录验证
-      const savedAccount = uni.getStorageSync('registered_account')
-      const savedPassword = uni.getStorageSync('registered_password')
-      const existingUser = loadUser()
-      const isRegistered = savedAccount && savedAccount === account.trim() && savedPassword === password
-      const baseUser = {
-        hasLogin: true,
-        isAdmin: false,
-        phone: isPhone ? account.trim() : (existingUser.phone || ''),
-        email: isEmail ? account.trim() : (existingUser.email || '')
-      }
-      if (isRegistered) {
-        // 已注册用户：保留已保存的个人信息
-        const mockUser = {
-          ...baseUser,
-          nickName: existingUser.nickName || (isPhone ? '用户' + account.slice(-4) : account.split('@')[0]),
-          avatarUrl: existingUser.avatarUrl || ''
-        }
-        saveUser(mockUser)
-        this.user = { ...mockUser }
-      } else {
-        // 演示模式：允许任意账号密码登录
-        const mockUser = {
-          ...baseUser,
-          nickName: existingUser.nickName || (isPhone ? '用户' + account.slice(-4) : account.split('@')[0]),
-          avatarUrl: existingUser.avatarUrl || ''
-        }
-        saveUser(mockUser)
-        this.user = { ...mockUser }
-      }
-      this.showLoginModal = false
-      this.accountForm = { account: '', password: '' }
-      if (this.$refs.pcNavRef) {
-        this.$refs.pcNavRef.loadUserData()
-      }
-      uni.showToast({
-        title: '登录成功',
-        icon: 'success'
-      })
     },
-    doRegister() {
+    async doRegister() {
       const { account, password, confirmPassword } = this.registerForm
       if (!account.trim() || !password.trim() || !confirmPassword.trim()) {
         uni.showToast({
@@ -731,18 +475,9 @@ export default {
         })
         return
       }
-      // 检查账号不能为空
       if (!account.trim()) {
         uni.showToast({
           title: '请输入账号',
-          icon: 'none'
-        })
-        return
-      }
-      // 禁止注册管理员账号
-      if (checkAdmin(account.trim())) {
-        uni.showToast({
-          title: '该账号为系统保留账号',
           icon: 'none'
         })
         return
@@ -763,42 +498,29 @@ export default {
         })
         return
       }
-      // 检查账号格式
-      const isPhone = /^1[3-9]\d{9}$/.test(account.trim())
-      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.trim())
-      // 保存注册信息
-      uni.setStorageSync('registered_account', account.trim())
-      uni.setStorageSync('registered_password', password)
-      // 自动登录
-      const mockUser = {
-        nickName: isPhone ? '用户' + account.slice(-4) : (isEmail ? account.split('@')[0] : account.trim()),
-        avatarUrl: '',
-        hasLogin: true,
-        isAdmin: false,
-        phone: isPhone ? account.trim() : '',
-        email: isEmail ? account.trim() : ''
+      try {
+        const userStore = useUserStore()
+        const user = await userStore.register({ account: account.trim(), password })
+        const sessionUser = { ...user, hasLogin: true }
+        saveUser(sessionUser)
+        this.user = sessionUser
+        this.showLoginModal = false
+        this.registerForm = { account: '', password: '', confirmPassword: '' }
+        if (this.$refs.pcNavRef) {
+          this.$refs.pcNavRef.loadUserData()
+        }
+        uni.showModal({
+          title: '注册成功',
+          content: '写信与收信都需要邮箱验证，请先在「我的」页面补充邮箱信息（在邮箱一栏填写后点击"保存修改"）。',
+          showCancel: false,
+          confirmText: '去补充'
+        })
+      } catch (e) {
+        uni.showToast({
+          title: (e && e.message) || '注册失败',
+          icon: 'none'
+        })
       }
-      saveUser(mockUser)
-      this.user = { ...mockUser }
-      // 注册后同步到用户管理列表
-      addUser({
-        nickName: mockUser.nickName,
-        avatarUrl: mockUser.avatarUrl || '👤',
-        phone: mockUser.phone || '',
-        email: mockUser.email || '',
-        isAdmin: false,
-        role: 'user',
-        status: 'active'
-      })
-      this.showLoginModal = false
-      this.registerForm = { account: '', password: '', confirmPassword: '' }
-      if (this.$refs.pcNavRef) {
-        this.$refs.pcNavRef.loadUserData()
-      }
-      uni.showToast({
-        title: '注册成功',
-        icon: 'success'
-      })
     },
     chooseAvatar() {
       uni.chooseImage({
@@ -817,7 +539,7 @@ export default {
       this.editAvatar = avatar
       this.user.avatarUrl = avatar
     },
-    saveProfile() {
+    async saveProfile() {
       const nickName = this.editNickName.trim()
       if (!nickName) {
         uni.showToast({
@@ -841,31 +563,52 @@ export default {
         })
         return
       }
+      // 邮箱是首发信笺的重要凭证：必填
       const email = this.editEmail.trim()
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (!email) {
+        uni.showToast({
+          title: '请输入邮箱（写信/收信必需）',
+          icon: 'none'
+        })
+        return
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         uni.showToast({
           title: '请输入正确的邮箱',
           icon: 'none'
         })
         return
       }
-      const newUser = {
-        nickName: nickName,
-        avatarUrl: this.editAvatar,
-        hasLogin: true,
-        isAdmin: this.user.isAdmin,
-        phone: phone,
-        email: email
+      try {
+        // 云端持久化（真实模式），返回最新用户档
+        const userStore = useUserStore()
+        const updated = await userStore.updateProfile({
+          nickName,
+          avatarUrl: this.editAvatar,
+          phone,
+          email
+        })
+        // 用 merge 而非覆盖：避免后端返回结构异常（数组/缺字段）时把现有
+        // nickName/phone/email/role/_id 等关键字段吞掉。updated 可能为 null/undefined，
+        // 也可能是数组（sanitizeUser 误传），用 || {} 兜底，且只合并 _id/nickName/... 等
+        // 后端保证存在的字段，不把后端的数组展开进 this.user。
+        const incoming = (updated && !Array.isArray(updated)) ? updated : {}
+        const merged = { ...this.user, ...incoming, hasLogin: true }
+        saveUser(merged)
+        this.user = merged
+        if (this.$refs.pcNavRef) {
+          this.$refs.pcNavRef.loadUserData()
+        }
+        uni.showToast({
+          title: '保存成功',
+          icon: 'success'
+        })
+      } catch (e) {
+        uni.showToast({
+          title: (e && e.message) || '保存失败',
+          icon: 'none'
+        })
       }
-      saveUser(newUser)
-      this.user = { ...newUser }
-      if (this.$refs.pcNavRef) {
-        this.$refs.pcNavRef.loadUserData()
-      }
-      uni.showToast({
-        title: '保存成功',
-        icon: 'success'
-      })
     },
     goCreate() {
       if (!this.user.hasLogin) {
@@ -885,15 +628,19 @@ export default {
         url: '/pages-pc/create/create'
       })
     },
-    clearData() {
+    async clearData() {
       uni.showModal({
         title: '确认清除',
         content: '确定要清除所有演示信笺吗？你创建的信笺不会受影响。',
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            const letters = loadLetters().filter(l => l._id.indexOf(MOCK_PREFIX) !== 0)
-            saveLetters(letters)
-            this.refreshData()
+            const letters = await loadLetters()
+            for (const l of letters) {
+              if (String(l._id).indexOf(MOCK_PREFIX) === 0) {
+                try { await deleteLetter(l._id) } catch (e) {}
+              }
+            }
+            await this.refreshData()
             uni.showToast({
               title: '演示数据已清除',
               icon: 'success'
@@ -902,17 +649,22 @@ export default {
         }
       })
     },
-    resetData() {
+    async resetData() {
       uni.showModal({
         title: '确认重置',
         content: '确定要重置演示信笺吗？你创建的信笺不会受影响。',
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            const userLetters = loadLetters().filter(l => l._id.indexOf(MOCK_PREFIX) !== 0)
-            const fresh = JSON.parse(JSON.stringify(MOCK_LETTERS))
-            const all = fresh.concat(userLetters)
-            saveLetters(all)
-            this.refreshData()
+            const letters = await loadLetters()
+            for (const l of letters) {
+              if (String(l._id).indexOf(MOCK_PREFIX) === 0) {
+                try { await deleteLetter(l._id) } catch (e) {}
+              }
+            }
+            for (const m of MOCK_LETTERS) {
+              try { await createLetter(JSON.parse(JSON.stringify(m))) } catch (e) {}
+            }
+            await this.refreshData()
             uni.showToast({
               title: '演示数据已重置',
               icon: 'success'
@@ -1611,256 +1363,5 @@ export default {
     display: inline-block;
   }
 }
-
-/* 信笺预览弹窗 */
-.letter-preview-mask {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  box-sizing: border-box;
-}
-
-.letter-preview-modal {
-  background: #FFFAF3;
-  border-radius: 20px;
-  width: 100%;
-  max-width: 640px;
-  max-height: 85vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-}
-
-.preview-modal-header {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  padding: 16px 24px;
-  border-bottom: 1px solid rgba(45, 27, 14, 0.08);
-  flex-shrink: 0;
-}
-
-.preview-modal-title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #2D1B0E;
-}
-
-.preview-modal-close {
-  font-size: 1.3rem;
-  color: #8B7355;
-  cursor: pointer;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  transition: all 0.2s;
-}
-
-.preview-modal-download {
-  font-size: 1.1rem;
-  color: #8B7355;
-  cursor: pointer;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  transition: all 0.2s;
-  margin-right: 4px;
-}
-
-.preview-modal-download:hover {
-  background: rgba(0, 0, 0, 0.06);
-  color: #D4763C;
-}
-
-.preview-modal-close:hover {
-  background: rgba(0, 0, 0, 0.06);
-  color: #2D1B0E;
-}
-
-.preview-modal-body {
-  overflow-y: auto;
-  padding: 24px;
-  flex: 1;
-  min-height: 0;
-}
-
-.preview-letter-paper {
-  padding: 32px 28px;
-  border-radius: 16px;
-  border: 1px solid #e8dfd4;
-  font-size: 16px;
-  line-height: 2;
-  color: #333;
-  background: linear-gradient(180deg, #FFFAF3 0%, #FFF3E4 100%);
-}
-
-.preview-letter-paper.paper-warm { background: linear-gradient(180deg, #FFF7ED 0%, #FFEDD5 100%); }
-.preview-letter-paper.paper-pink { background: linear-gradient(180deg, #FDF2F8 0%, #FCE7F3 100%); }
-.preview-letter-paper.paper-ocean { background: linear-gradient(135deg, #E8F4F8 0%, #D0E8F2 100%); }
-.preview-letter-paper.paper-green { background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%); }
-.preview-letter-paper.paper-vintage { background: linear-gradient(135deg, #F5E6D3 0%, #E8D5BF 100%); }
-.preview-letter-paper.paper-starry { background: linear-gradient(135deg, #5a5a8a 0%, #6a6aaa 100%); color: #fff; }
-.preview-letter-paper.paper-night { background: linear-gradient(135deg, #505080 0%, #606090 100%); color: #FFE44D; }
-.preview-letter-paper.paper-lavender { background: linear-gradient(135deg, #F3E8FF 0%, #E9D5FF 100%); }
-.preview-letter-paper.paper-sunset { background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%); }
-.preview-letter-paper.paper-sakura { background: linear-gradient(135deg, #FCE4EC 0%, #F8BBD0 100%); }
-.preview-letter-paper.paper-autumn { background: linear-gradient(135deg, #FFF8E1 0%, #FFECB3 100%); }
-
-.preview-letter-paper.paper-starry .preview-recipient,
-.preview-letter-paper.paper-night .preview-recipient {
-  color: #fff;
-}
-
-.preview-letter-paper.paper-starry .preview-recipient-label,
-.preview-letter-paper.paper-night .preview-recipient-label {
-  color: rgba(255,255,255,0.7);
-}
-
-.preview-letter-paper.paper-starry .preview-recipient-name,
-.preview-letter-paper.paper-night .preview-recipient-name {
-  color: #FFE44D;
-}
-
-.preview-letter-paper.paper-starry .preview-signature,
-.preview-letter-paper.paper-night .preview-signature {
-  border-top-color: rgba(255,255,255,0.3);
-}
-
-.preview-letter-paper.paper-starry .preview-signature-name,
-.preview-letter-paper.paper-night .preview-signature-name {
-  color: #fff;
-}
-
-.preview-letter-paper.paper-starry .preview-signature-date,
-.preview-letter-paper.paper-starry .preview-signature-sendto,
-.preview-letter-paper.paper-night .preview-signature-date,
-.preview-letter-paper.paper-night .preview-signature-sendto {
-  color: rgba(255,255,255,0.7);
-}
-
-.preview-recipient {
-  font-size: 1rem;
-  margin-bottom: 20px;
-  color: #2D1B0E;
-  font-weight: 500;
-}
-
-.preview-recipient-label {
-  color: #8B7355;
-}
-
-.preview-recipient-name {
-  font-weight: 600;
-  color: #D4763C;
-  font-size: 1.05rem;
-}
-
-.preview-content {
-  min-height: 120px;
-  margin-bottom: 28px;
-  word-break: break-word;
-}
-
-.preview-empty {
-  color: #999;
-  font-style: italic;
-}
-
-.preview-signature {
-  text-align: right;
-  padding-top: 32rpx;
-  border-top: 1px dashed #e8dfd4;
-}
-
-.preview-signature-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10rpx;
-  margin-bottom: 6rpx;
-}
-
-.preview-signature-name {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #2D1B0E;
-}
-
-.preview-signature-date,
-.preview-signature-sendto {
-  font-size: 0.85rem;
-  color: #8B7355;
-  margin-top: 4rpx;
-}
-
-.preview-seal-overlay {
-  flex-shrink: 0;
-  width: 113rpx;
-  height: 113rpx;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 3rpx solid;
-  transform: rotate(-12deg);
-  opacity: 0.65;
-  pointer-events: none;
-}
-
-.preview-seal-icon {
-  font-size: 56rpx;
-  line-height: 1;
-}
-
-.preview-seal-overlay.seal-color-time   { border-color: #C97B56; color: #C97B56; }
-.preview-seal-overlay.seal-color-wax    { border-color: #D4352B; color: #D4352B; }
-.preview-seal-overlay.seal-color-heart  { border-color: #E8577C; color: #E8577C; }
-.preview-seal-overlay.seal-color-flower { border-color: #D4763C; color: #D4763C; }
-.preview-seal-overlay.seal-color-star   { border-color: #8B7355; color: #8B7355; }
-.preview-seal-overlay.seal-color-butterfly { border-color: #9B59B6; color: #9B59B6; }
-.preview-seal-overlay.seal-color-feather { border-color: #5DADE2; color: #5DADE2; }
-.preview-seal-overlay.seal-color-leaf   { border-color: #7D8B4A; color: #7D8B4A; }
-
-.preview-letter-paper.paper-starry .preview-seal-overlay,
-.preview-letter-paper.paper-night .preview-seal-overlay {
-  opacity: 0.5;
-}
-
-@media (max-width: 768px) {
-  .letter-preview-mask {
-    padding: 0;
-    align-items: flex-end;
-  }
-
-  .letter-preview-modal {
-    max-width: 100%;
-    max-height: 90vh;
-    border-radius: 20px 20px 0 0;
-  }
-
-  .preview-modal-body {
-    padding: 16px;
-  }
-
-  .preview-letter-paper {
-    padding: 24px 20px;
-  }
-}
-
 
 </style>

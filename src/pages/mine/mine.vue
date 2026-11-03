@@ -141,16 +141,6 @@
             {{ loginStep === 'register' ? '注册' : '登录' }}
           </view>
         </view>
-        <!-- 微信登录 -->
-        <view class="wechat-login-wrap">
-          <view class="wechat-divider">
-            <text>或</text>
-          </view>
-          <view class="wechat-btn" @tap="loginByWechat">
-            <text class="wechat-icon">💬</text>
-            <text>微信扫码登录</text>
-          </view>
-        </view>
       </view>
     </view>
 
@@ -182,6 +172,16 @@
               @blur="onNickNameBlur"
             />
           </view>
+          <view class="profile-field">
+            <text class="profile-label">邮箱 *</text>
+            <input
+              class="profile-input"
+              type="text"
+              v-model="editEmail"
+              placeholder="写信/收信必需，请输入邮箱"
+              maxlength="50"
+            />
+          </view>
         </view>
         <view class="modal-actions">
           <view class="modal-btn cancel" @tap="closeEditModal">取消</view>
@@ -195,90 +195,11 @@
 </template>
 
 <script>
-import { loadLetters, saveLetters, loadUser, saveUser, checkAdmin, verifyAdmin, addUser } from '@/utils/storage.js'
+import { loadLetters, loadUser, saveUser, deleteLetter, createLetter, MOCK_LETTERS } from '@/utils/storage.js'
+import { useUserStore } from '@/store/user.js'
 import TabBar from '@/components/TabBar.vue'
 
 const MOCK_PREFIX = 'mock_'
-
-const MOCK_LETTERS = [
-  {
-    _id: 'mock_1',
-    title: '给三年后的自己',
-    content: '现在的你正在为一个叫"时光信笺"的项目熬夜写代码，窗外的星星很亮，电脑屏幕映照着你疲惫却坚定的脸庞。不知道三年后的你是否还在做这件事，是否已经把它变成了一个真实的产品，被很多人使用和喜爱。不管怎样，此刻的你很充实，也很幸福。希望三年后的你，依然保持着这份对生活的热诚，眼里依然有光。',
-    deliveryTime: '2029-07-14T08:00:00Z',
-    status: 'sealed',
-    createdAt: '2026-07-14T08:00:00Z',
-    openedAt: null,
-    templateId: 'classic',
-    isPublic: true,
-    replies: []
-  },
-  {
-    _id: 'mock_4',
-    title: '结婚十周年快乐',
-    content: '亲爱的，今晚在婚礼上你哭得像个孩子，我笑着帮你擦眼泪，心里却也酸酸的。十年后的今天，希望我们还是现在这个样子——吵吵闹闹却又离不开彼此。那时候我们的孩子应该已经上小学了吧，希望我们依然能抽出时间单独旅行，重温恋爱时的美好。',
-    recipient: { type: 'lover' },
-    deliveryTime: '2036-07-14T20:00:00Z',
-    status: 'sealed',
-    createdAt: '2026-07-14T20:00:00Z',
-    openedAt: null,
-    templateId: 'warm',
-    isPublic: true,
-    replies: []
-  },
-  {
-    _id: 'mock_2',
-    title: '写给宝宝的三岁生日',
-    content: '亲爱的宝贝，写这封信的时候你刚刚来到这个世界，小小的、暖暖的，躺在我的怀里睡得很香。三年过去了，你现在会跑会跳，会叫妈妈了。妈妈不奢望你以后有多大的出息，只希望你健康、快乐，拥有一个无忧无虑的童年。爸爸妈妈永远爱你。',
-    recipient: { nickname: '宝宝' },
-    deliveryTime: '2026-07-14T08:00:00Z',
-    status: 'delivered',
-    createdAt: '2023-07-14T08:00:00Z',
-    openedAt: null,
-    templateId: 'pink',
-    isPublic: true,
-    replies: []
-  },
-  {
-    _id: 'mock_5',
-    title: '考研前一天晚上',
-    content: '明天就要考研了。今晚翻来覆去睡不着，索性起来写封信。这一年来，你放弃了很多娱乐，每天早出晚归，图书馆的座位见证了你的努力。不管结果如何，你已经很棒了。给一年后的自己——加油，你可以的！',
-    recipient: { type: 'self' },
-    deliveryTime: '2026-07-14T23:30:00Z',
-    status: 'delivered',
-    createdAt: '2025-12-25T23:30:00Z',
-    openedAt: null,
-    templateId: 'ocean',
-    isPublic: true,
-    replies: []
-  },
-  {
-    _id: 'mock_3',
-    title: '毕业那天的未说出口的话',
-    content: '老王，毕业那天我其实想跟你说很多话，但当时忙乱又感伤，什么都没说出口。四年的大学时光，我们一起逃课、一起熬夜复习、一起追过同一个女孩。那些日子真的很美好。有空聚聚吧，我请客，老地方见。',
-    recipient: { nickname: '老王' },
-    deliveryTime: '2024-06-28T22:00:00Z',
-    status: 'delivered',
-    createdAt: '2023-06-28T22:00:00Z',
-    openedAt: '2024-06-28T22:15:00Z',
-    templateId: 'green',
-    isPublic: true,
-    replies: []
-  },
-  {
-    _id: 'mock_6',
-    title: '离家前一天写给爸妈',
-    content: '爸妈，明天我就要坐火车去深圳了。有些话当面说不出口，就写在这里吧。这些年你们辛苦了，把我养大，供我读书。到了那边我会照顾好自己的，每周都会给家里打电话。你们也要保重身体，不要太辛苦了。',
-    recipient: { nickname: '爸妈' },
-    deliveryTime: '2024-03-01T01:20:00Z',
-    status: 'delivered',
-    createdAt: '2023-08-30T01:20:00Z',
-    openedAt: '2024-03-01T01:50:00Z',
-    templateId: 'vintage',
-    isPublic: true,
-    replies: []
-  },
-]
 
 export default {
   components: {
@@ -299,6 +220,7 @@ export default {
       showEditModal: false,
       editNickName: '',
       editAvatar: '',
+      editEmail: '',
       nickNameInputFocus: false,
       // 登录相关
       showLoginModal: false,
@@ -361,9 +283,9 @@ export default {
         this.doAccountLogin()
       }
     },
-    refreshData() {
+    async refreshData() {
       this.user = loadUser()
-      const letters = loadLetters()
+      const letters = await loadLetters()
       // 管理员清空信笺数据
       if (this.user && this.user.isAdmin) {
         this.stats = { total: 0, sealed: 0, delivered: 0 }
@@ -385,6 +307,7 @@ export default {
       }
       this.editNickName = this.user.nickName || '时光旅人'
       this.editAvatar = this.user.avatarUrl
+      this.editEmail = this.user.email || ''
       this.showEditModal = true
     },
     closeEditModal() {
@@ -404,44 +327,7 @@ export default {
       this.loginStep = 'login'
       this.registerForm = { account: '', password: '', confirmPassword: '' }
     },
-    loginByWechat() {
-      uni.showLoading({ title: '登录中...' })
-      uni.login({
-        provider: 'weixin',
-        success: (loginRes) => {
-          // 模拟获取用户信息
-          setTimeout(() => {
-            uni.hideLoading()
-            const existingUser = loadUser() || {}
-            const mockUser = {
-              ...existingUser,
-              nickName: existingUser.nickName || '微信用户' + Math.floor(Math.random() * 10000),
-              avatarUrl: existingUser.avatarUrl || '',
-              hasLogin: true,
-              isAdmin: false,
-              phone: existingUser.phone || '',
-              email: existingUser.email || ''
-            }
-            saveUser(mockUser)
-            this.user = { ...mockUser }
-            this.showLoginModal = false
-            uni.showToast({
-              title: '登录成功',
-              icon: 'success'
-            })
-          }, 1000)
-        },
-        fail: () => {
-          uni.hideLoading()
-          uni.showToast({
-            title: '登录失败',
-            icon: 'none'
-          })
-        }
-      })
-    },
-    doAccountLogin() {
-      console.log('doAccountLogin called', this.accountForm)
+    async doAccountLogin() {
       const { account, password } = this.accountForm
       if (!account.trim() || !password.trim()) {
         uni.showToast({
@@ -450,102 +336,30 @@ export default {
         })
         return
       }
-      console.log('account:', account.trim(), 'password:', password)
-      // 管理员账号校验
-      if (checkAdmin(account.trim())) {
-        console.log('admin account detected')
-        if (!verifyAdmin(account.trim(), password)) {
-          console.log('admin password wrong')
-          uni.showToast({
-            title: '管理员密码错误',
-            icon: 'none'
-          })
-          return
-        }
-        console.log('admin login success')
-        const existingUser = loadUser() || {}
-        const isPhone = /^1[3-9]\d{9}$/.test(account.trim())
-        const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.trim())
-        const mockUser = {
-          ...existingUser,
-          nickName: existingUser.nickName || '管理员',
-          avatarUrl: existingUser.avatarUrl || '',
-          hasLogin: true,
-          isAdmin: true,
-          phone: existingUser.phone || (isPhone ? account.trim() : ''),
-          email: existingUser.email || (isEmail ? account.trim() : '')
-        }
-        saveUser(mockUser)
-        this.user = { ...mockUser }
-        this.showLoginModal = false
-        this.accountForm = { account: '', password: '' }
-        uni.showToast({
-          title: '管理员登录成功',
-          icon: 'success'
-        })
-        return
-      }
-      // 检查账号格式
-      const isPhone = /^1[3-9]\d{9}$/.test(account.trim())
-      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.trim())
-      // 模拟登录验证
-      const savedAccount = uni.getStorageSync('registered_account')
-      const savedPassword = uni.getStorageSync('registered_password')
-      if (savedAccount && savedAccount === account.trim() && savedPassword === password) {
-        const existingUser = loadUser() || {}
-        const mockUser = {
-          ...existingUser,
-          nickName: existingUser.nickName || (isPhone ? '用户' + account.slice(-4) : account.split('@')[0]),
-          avatarUrl: existingUser.avatarUrl || '',
-          hasLogin: true,
-          isAdmin: false,
-          phone: existingUser.phone || (isPhone ? account.trim() : ''),
-          email: existingUser.email || (isEmail ? account.trim() : '')
-        }
-        saveUser(mockUser)
-        this.user = { ...mockUser }
+      try {
+        const userStore = useUserStore()
+        const user = await userStore.login(account.trim(), password)
+        const sessionUser = { ...user, hasLogin: true }
+        saveUser(sessionUser)
+        this.user = sessionUser
         this.showLoginModal = false
         this.accountForm = { account: '', password: '' }
         uni.showToast({
           title: '登录成功',
           icon: 'success'
         })
-      } else {
-        // 演示模式：允许任意账号密码登录
-        const existingUser = loadUser() || {}
-        const mockUser = {
-          ...existingUser,
-          nickName: existingUser.nickName || (isPhone ? '用户' + account.slice(-4) : account.split('@')[0]),
-          avatarUrl: existingUser.avatarUrl || '',
-          hasLogin: true,
-          isAdmin: false,
-          phone: existingUser.phone || (isPhone ? account.trim() : ''),
-          email: existingUser.email || (isEmail ? account.trim() : '')
-        }
-        saveUser(mockUser)
-        this.user = { ...mockUser }
-        this.showLoginModal = false
-        this.accountForm = { account: '', password: '' }
-        this.accountForm = { account: '', password: '' }
+      } catch (e) {
         uni.showToast({
-          title: '登录成功',
-          icon: 'success'
+          title: (e && e.message) || '登录失败',
+          icon: 'none'
         })
       }
     },
-    doRegister() {
+    async doRegister() {
       const { account, password, confirmPassword } = this.registerForm
       if (!account.trim() || !password.trim() || !confirmPassword.trim()) {
         uni.showToast({
           title: '请填写完整信息',
-          icon: 'none'
-        })
-        return
-      }
-      // 禁止注册管理员账号
-      if (checkAdmin(account.trim())) {
-        uni.showToast({
-          title: '该账号为系统保留账号',
           icon: 'none'
         })
         return
@@ -566,36 +380,26 @@ export default {
         })
         return
       }
-      // 保存注册信息
-      uni.setStorageSync('registered_account', account.trim())
-      uni.setStorageSync('registered_password', password)
-      // 自动登录
-      const mockUser = {
-        nickName: isPhone ? '用户' + account.slice(-4) : account.split('@')[0],
-        avatarUrl: '',
-        hasLogin: true,
-        isAdmin: false,
-        phone: isPhone ? account.trim() : '',
-        email: isEmail ? account.trim() : ''
+      try {
+        const userStore = useUserStore()
+        const user = await userStore.register({ account: account.trim(), password })
+        const sessionUser = { ...user, hasLogin: true }
+        saveUser(sessionUser)
+        this.user = sessionUser
+        this.showLoginModal = false
+        this.registerForm = { account: '', password: '', confirmPassword: '' }
+        uni.showModal({
+          title: '注册成功',
+          content: '写信与收信都需要邮箱验证，请先在「我的」页面补充邮箱信息（点击头像/昵称打开资料编辑，填写邮箱后点"保存"）。',
+          showCancel: false,
+          confirmText: '去补充'
+        })
+      } catch (e) {
+        uni.showToast({
+          title: (e && e.message) || '注册失败',
+          icon: 'none'
+        })
       }
-      saveUser(mockUser)
-      this.user = { ...mockUser }
-      // 注册后同步到用户管理列表
-      addUser({
-        nickName: mockUser.nickName,
-        avatarUrl: '👤',
-        phone: mockUser.phone || '',
-        email: mockUser.email || '',
-        isAdmin: false,
-        role: 'user',
-        status: 'active'
-      })
-      this.showLoginModal = false
-      this.registerForm = { account: '', password: '', confirmPassword: '' }
-      uni.showToast({
-        title: '注册成功',
-        icon: 'success'
-      })
     },
     onNickNameTap() {
       this.nickNameInputFocus = true
@@ -613,7 +417,7 @@ export default {
         }
       })
     },
-    saveProfile() {
+    async saveProfile() {
       const nickName = this.editNickName.trim()
       if (!nickName) {
         uni.showToast({
@@ -629,18 +433,47 @@ export default {
         })
         return
       }
-      const newUser = {
-        nickName: nickName,
-        avatarUrl: this.editAvatar,
-        hasLogin: true
+      // 邮箱是首发信笺的重要凭证：必填
+      const email = this.editEmail.trim()
+      if (!email) {
+        uni.showToast({
+          title: '请输入邮箱（写信/收信必需）',
+          icon: 'none'
+        })
+        return
       }
-      saveUser(newUser)
-      this.user = { ...newUser }
-      this.showEditModal = false
-      uni.showToast({
-        title: '保存成功',
-        icon: 'success'
-      })
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        uni.showToast({
+          title: '请输入正确的邮箱',
+          icon: 'none'
+        })
+        return
+      }
+      try {
+        // 云端持久化（真实模式），返回最新用户档
+        const userStore = useUserStore()
+        const updated = await userStore.updateProfile({
+          nickName,
+          avatarUrl: this.editAvatar,
+          email
+        })
+        // 用 merge 而非覆盖：避免后端返回结构异常（数组/缺字段）时把现有
+        // nickName/email/role/_id 等关键字段吞掉。
+        const incoming = (updated && !Array.isArray(updated)) ? updated : {}
+        const merged = { ...this.user, ...incoming, hasLogin: true }
+        saveUser(merged)
+        this.user = merged
+        this.showEditModal = false
+        uni.showToast({
+          title: '保存成功',
+          icon: 'success'
+        })
+      } catch (e) {
+        uni.showToast({
+          title: (e && e.message) || '保存失败',
+          icon: 'none'
+        })
+      }
     },
     goCreate() {
       if (this.user.isAdmin) {
@@ -673,15 +506,19 @@ export default {
         url: '/pages/drafts/drafts'
       })
     },
-    clearData() {
+    async clearData() {
       uni.showModal({
         title: '确认清除',
         content: '确定要清除所有演示信笺吗？你创建的信笺不会受影响。',
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            const letters = loadLetters().filter(l => l._id.indexOf(MOCK_PREFIX) !== 0)
-            saveLetters(letters)
-            this.refreshData()
+            const letters = await loadLetters()
+            for (const l of letters) {
+              if (String(l._id).indexOf(MOCK_PREFIX) === 0) {
+                try { await deleteLetter(l._id) } catch (e) {}
+              }
+            }
+            await this.refreshData()
             uni.showToast({
               title: '演示数据已清除',
               icon: 'success'
@@ -690,17 +527,22 @@ export default {
         }
       })
     },
-    resetData() {
+    async resetData() {
       uni.showModal({
         title: '确认重置',
         content: '确定要重置演示信笺吗？你创建的信笺不会受影响。',
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            const userLetters = loadLetters().filter(l => l._id.indexOf(MOCK_PREFIX) !== 0)
-            const fresh = JSON.parse(JSON.stringify(MOCK_LETTERS))
-            const all = fresh.concat(userLetters)
-            saveLetters(all)
-            this.refreshData()
+            const letters = await loadLetters()
+            for (const l of letters) {
+              if (String(l._id).indexOf(MOCK_PREFIX) === 0) {
+                try { await deleteLetter(l._id) } catch (e) {}
+              }
+            }
+            for (const m of MOCK_LETTERS) {
+              try { await createLetter(JSON.parse(JSON.stringify(m))) } catch (e) {}
+            }
+            await this.refreshData()
             uni.showToast({
               title: '演示数据已重置',
               icon: 'success'

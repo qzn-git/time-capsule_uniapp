@@ -162,8 +162,8 @@
             <input class="finput" v-model="form.phone" placeholder="请输入手机号" maxlength="11" type="number" />
           </view>
           <view class="form-item">
-            <text class="flabel">邮箱</text>
-            <input class="finput" v-model="form.email" placeholder="请输入邮箱" />
+            <text class="flabel">邮箱 *</text>
+            <input class="finput" v-model="form.email" placeholder="请输入邮箱（写信/收信必需）" />
           </view>
           <view class="form-item">
             <text class="flabel">角色 *</text>
@@ -205,8 +205,7 @@
 </template>
 
 <script>
-import { loadUser } from '@/utils/storage.js'
-import { loadUsers, addUser, updateUser, deleteUser, batchUpdateStatus, ROLE_OPTIONS, getRoleLabel } from '@/utils/storage.js'
+import { loadUser, loadUsers, addUser, updateUser, deleteUser, batchUpdateStatus, ROLE_OPTIONS, getRoleLabel } from '@/utils/storage.js'
 
 const ROLE_MAP = {}
 ROLE_OPTIONS.forEach(o => { ROLE_MAP[o.value] = o.label })
@@ -283,8 +282,8 @@ export default {
       }
       this.loadData()
     },
-    loadData() {
-      this.allUsers = loadUsers()
+    async loadData() {
+      this.allUsers = await loadUsers()
       this.selectedIds = []
       if (this.currentPage > this.totalPages) this.currentPage = this.totalPages
     },
@@ -304,9 +303,9 @@ export default {
     batchDisable() {
       uni.showModal({
         title: '批量禁用', content: `禁用 ${this.selectedIds.length} 位用户？`,
-        success: (r) => {
+        success: async (r) => {
           if (r.confirm) {
-            batchUpdateStatus(this.selectedIds, 'disabled')
+            await batchUpdateStatus(this.selectedIds, 'disabled')
             uni.showToast({ title: '已完成', icon: 'success' })
             this.loadData()
           }
@@ -316,9 +315,9 @@ export default {
     batchEnable() {
       uni.showModal({
         title: '批量启用', content: `启用 ${this.selectedIds.length} 位用户？`,
-        success: (r) => {
+        success: async (r) => {
           if (r.confirm) {
-            batchUpdateStatus(this.selectedIds, 'active')
+            await batchUpdateStatus(this.selectedIds, 'active')
             uni.showToast({ title: '已完成', icon: 'success' })
             this.loadData()
           }
@@ -340,21 +339,23 @@ export default {
       this.formError = ''; this.showFormModal = true
     },
     onFormRole(e) { this.form.role = ROLE_OPTIONS[e.detail.value]?.value || 'user' },
-    submitForm() {
+    async submitForm() {
       this.formError = ''
       if (!this.form.nickName.trim()) { this.formError = '请输入昵称'; return }
       if (this.form.phone && !/^1\d{10}$/.test(this.form.phone)) { this.formError = '手机号格式不正确'; return }
-      if (this.form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.form.email)) { this.formError = '邮箱格式不正确'; return }
+      // 邮箱是首发信笺的重要凭证：必填
+      if (!this.form.email || !this.form.email.trim()) { this.formError = '请输入邮箱（写信/收信必需）'; return }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.form.email.trim())) { this.formError = '邮箱格式不正确'; return }
       try {
         if (this.isEditing) {
-          updateUser(this.editingId, this.form)
+          await updateUser(this.editingId, this.form)
         } else {
-          addUser(this.form)
+          await addUser(this.form)
         }
         this.showFormModal = false
         uni.showToast({ title: this.isEditing ? '修改成功' : '添加成功', icon: 'success' })
         this.loadData()
-      } catch (e) { this.formError = '操作失败' }
+      } catch (e) { this.formError = (e && e.message) || '操作失败' }
     },
     toggleUserStatus(u) {
       const ns = u.status === 'active' ? 'disabled' : 'active'
@@ -362,9 +363,9 @@ export default {
       uni.showModal({
         title: ns === 'active' ? '启用用户' : '禁用用户',
         content: `确定要${ns === 'active' ? '启用' : '禁用'}「${u.nickName}」吗？`,
-        success: (r) => {
+        success: async (r) => {
           if (r.confirm) {
-            updateUser(u._id, { status: ns })
+            await updateUser(u._id, { status: ns })
             uni.showToast({ title: '操作成功', icon: 'success' })
             this.loadData()
           }
@@ -375,9 +376,9 @@ export default {
       if (u.role === 'super_admin') { uni.showToast({ title: '不能删除超级管理员', icon: 'none' }); return }
       this.delTarget = u; this.showDelModal = true
     },
-    doDelete() {
+    async doDelete() {
       if (!this.delTarget) return
-      deleteUser(this.delTarget._id)
+      await deleteUser(this.delTarget._id)
       this.showDelModal = false; this.delTarget = null
       uni.showToast({ title: '删除成功', icon: 'success' })
       this.loadData()

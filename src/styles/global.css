@@ -41,6 +41,13 @@ page {
   .page-container {
     padding-bottom: 0;
   }
+
+  .pc-letter-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 24rpx !important;
+    width: 100% !important;
+  }
 }
 
 /* PC端可点击元素鼠标改为手型 */
@@ -1490,4 +1497,56 @@ page {
 .confirm-modal-btn.confirm {
   color: #D4763C;
   font-weight: 500;
+}
+
+/* PC端信笺网格布局 - 共用样式 */
+.pc-letter-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 24rpx !important;
+  width: 100% !important;
+}
+
+@media (max-width: 900px) {
+  .pc-letter-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .pc-letter-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* 强制 rich-text 内容自动换行 */
+rich-text,
+rich-text *,
+uni-rich-text,
+uni-rich-text * {
+  word-break: break-all !important;
+  overflow-wrap: break-word !important;
+  white-space: pre-wrap !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.letter-content-area,
+.letter-body,
+.letter-body rich-text,
+.letter-body uni-rich-text {
+  max-width: 100% !important;
+  width: 100% !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.letter-body p,
+.letter-body span,
+.letter-body div {
+  word-break: break-all !important;
+  overflow-wrap: break-word !important;
+  white-space: pre-wrap !important;
+  max-width: 100% !important;
 }

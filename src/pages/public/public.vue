@@ -10,8 +10,14 @@
     </view>
 
     <view class="public-content">
+      <!-- 加载中 -->
+      <view class="loading-state" v-if="loading">
+        <view class="loading-spinner"></view>
+        <view class="loading-text">加载中...</view>
+      </view>
+
       <!-- 空状态 -->
-      <view class="empty-state" v-if="publicLetters.length === 0">
+      <view class="empty-state" v-else-if="publicLetters.length === 0">
         <view class="empty-icon">📮</view>
         <view class="empty-text">还没有精选信笺</view>
         <view class="empty-sub">管理员审核通过的信笺将展示在这里</view>
@@ -77,7 +83,7 @@
 </template>
 
 <script>
-import { loadLetters } from '@/utils/storage.js'
+import { useLettersStore } from '@/store/letters.js'
 import { formatDateShort, getCountdown, getStatusText } from '@/utils/util.js'
 import TabBar from '@/components/TabBar.vue'
 
@@ -89,6 +95,7 @@ export default {
   data() {
     return {
       publicLetters: [],
+      loading: true,
       showPreviewModal: false,
       previewLetter: null
     }
@@ -97,11 +104,21 @@ export default {
     this.loadFeaturedLetters()
   },
   methods: {
-    loadFeaturedLetters() {
-      const allLetters = loadLetters()
-      this.publicLetters = allLetters
-        .filter(l => l.isFeatured === true)
-        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    async loadFeaturedLetters() {
+      this.loading = true
+      try {
+        const store = useLettersStore()
+        const letters = await store.fetchFeatured()
+        this.publicLetters = letters
+          .slice()
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      } catch (e) {
+        console.error('[public] 加载精选信笺失败:', e)
+        this.publicLetters = []
+        uni.showToast({ title: '加载失败，请重试', icon: 'none' })
+      } finally {
+        this.loading = false
+      }
     },
     formatDateShort,
     getCountdown,
@@ -447,6 +464,33 @@ export default {
 .empty-state {
   text-align: center;
   padding: 200rpx 40rpx;
+}
+
+.loading-state {
+  text-align: center;
+  padding: 240rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32rpx;
+}
+
+.loading-spinner {
+  width: 80rpx;
+  height: 80rpx;
+  border: 8rpx solid rgba(212, 118, 60, 0.2);
+  border-top-color: #D4763C;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.loading-text {
+  font-size: 30rpx;
+  color: #8B7355;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .empty-icon {

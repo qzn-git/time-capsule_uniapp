@@ -11,11 +11,15 @@
     "build:app": "uni build -p app"
   },
   "dependencies": {
+    "@cloudbase/cli": "^3.6.4",
+    "@cloudbase/js-sdk": "^3.6.4",
     "@dcloudio/uni-app": "3.0.0-5010520260709002",
     "@dcloudio/uni-components": "3.0.0-5010520260709002",
     "@dcloudio/uni-h5": "3.0.0-5010520260709002",
     "@dcloudio/uni-mp-weixin": "3.0.0-5010520260709002",
+    "bcryptjs": "^3.0.3",
     "html2canvas": "^1.4.1",
+    "pinia": "^2.1.7",
     "playwright": "^1.49.1",
     "vue": "^3.4.21"
   },

@@ -187,11 +187,18 @@
               <text class="detail-value">{{ detailUser.phone || '-' }}</text>
             </view>
             <view class="detail-item">
-              <text class="detail-label">邮箱</text>
-              <text class="detail-value">{{ detailUser.email || '-' }}</text>
+            <text class="detail-label">邮箱</text>
+            <text class="detail-value">{{ detailUser.email || '-' }}</text>
+          </view>
+          <view class="detail-item">
+            <text class="detail-label">密码</text>
+            <view class="password-detail">
+              <text class="detail-value">{{ detailPasswordText }}</text>
+              <text class="password-toggle" @click="toggleDetailPassword">{{ showDetailPassword ? '🙈' : '👁️' }}</text>
             </view>
-            <view class="detail-item">
-              <text class="detail-label">角色</text>
+          </view>
+          <view class="detail-item">
+            <text class="detail-label">角色</text>
               <text class="detail-value">{{ getRoleLabel(detailUser.role) }}</text>
             </view>
             <view class="detail-item">
@@ -231,6 +238,16 @@
         </view>
         <view class="modal-body">
           <view class="form-group">
+            <text class="form-label">账号 <text class="required">*</text></text>
+            <input 
+              class="form-input" 
+              v-model="formData.account" 
+              :placeholder="isEditing ? '账号不可修改' : '请输入账号'" 
+              :disabled="isEditing"
+              maxlength="20" 
+            />
+          </view>
+          <view class="form-group">
             <text class="form-label">昵称 <text class="required">*</text></text>
             <input class="form-input" v-model="formData.nickName" placeholder="请输入用户昵称" maxlength="20" />
           </view>
@@ -239,8 +256,8 @@
             <input class="form-input" v-model="formData.phone" placeholder="请输入手机号" type="number" maxlength="11" />
           </view>
           <view class="form-group">
-            <text class="form-label">邮箱</text>
-            <input class="form-input" v-model="formData.email" placeholder="请输入邮箱地址" />
+            <text class="form-label">邮箱 <text class="required">*</text></text>
+            <input class="form-input" v-model="formData.email" placeholder="请输入邮箱地址（写信/收信必需）" />
           </view>
           <view class="form-group">
             <text class="form-label">角色 <text class="required">*</text></text>
@@ -263,6 +280,20 @@
               >
                 <text>{{ avatar }}</text>
               </view>
+            </view>
+          </view>
+          <view class="form-group">
+            <text class="form-label">密码 <text class="required" v-if="!isEditing">*</text></text>
+            <view class="password-input-wrap">
+              <input 
+                class="form-input" 
+                :value="editPwdDisplay"
+                @input="onEditPwdInput"
+                :type="editPwdInputType" 
+                :placeholder="editPwdPlaceholder" 
+                maxlength="32" 
+              />
+              <text class="password-toggle" @click="toggleEditPwd">{{ showPassword ? '🙈' : '👁️' }}</text>
             </view>
           </view>
           <view class="form-group" v-if="isEditing">
@@ -345,11 +376,12 @@
 </template>
 
 <script>
-import { loadUser } from '@/utils/storage.js'
+import { useUserStore } from '@/store/user.js'
 import { 
-  loadUsers, saveUsers, addUser, updateUser, deleteUser, 
-  getUserById, batchUpdateStatus, ROLE_OPTIONS, getRoleLabel 
+  loadUsers, addUser, updateUser, deleteUser, 
+  batchUpdateStatus, ROLE_OPTIONS, getRoleLabel 
 } from '@/utils/storage.js'
+import { callFunction } from '@/utils/cloud.js'
 import DynamicBackground from '@/components/DynamicBackground.vue'
 import PcNav from '@/components/PcNav.vue'
 import PcFooter from '@/components/PcFooter.vue'
@@ -378,19 +410,29 @@ export default {
       // 详情弹窗
       showDetailModal: false,
       detailUser: null,
+      showDetailPassword: false,
+      detailPassword: '',
+      detailPasswordLoaded: false,
+      detailPasswordLegacy: false,
       
       // 表单弹窗
       showFormModal: false,
       isEditing: false,
       editingUserId: null,
       formData: {
+        account: '',
         nickName: '',
         phone: '',
         email: '',
         role: 'user',
         avatarUrl: '👤',
-        status: 'active'
+        status: 'active',
+        password: ''
       },
+      showPassword: false,
+      // 编辑弹窗-密码：固定掩码 *****；点眼睛查看统一密码；用户自己输入即视为改密
+      editPwdRevealed: false,
+      editPwdUserTyped: false,
       formError: '',
       
       // 删除确认
@@ -401,10 +443,36 @@ export default {
       statusOptions: ['全部状态', '正常', '已禁用'],
       roleOptions: ['全部角色', '超级管理员', '管理员', '内容审核员', '普通用户'],
       roleOptionValues: ['all', 'super_admin', 'admin', 'moderator', 'user'],
-      avatarOptions: ['👤', '👑', '🌟', '💝', '🚀', '🌻', '🌸', '🛡️', '📝', '🌊', '🍃', '🌺', '⭐', '🎨', '💼', '🔥']
+      avatarOptions: ['👤', '👑', '🌟', '💝', '🚀']
     }
   },
   computed: {
+    detailPasswordText() {
+      if (!this.showDetailPassword) return '******'
+      if (this.detailPasswordLegacy) return '（历史密码不可显示）'
+      if (!this.detailPasswordLoaded) return '加载中…'
+      return this.detailPassword || '-'
+    },
+    // 编辑弹窗密码 input 实际显示值：默认固定掩码 *****；点眼睛查看统一密码 123456；用户自己输入后显示其输入
+    editPwdDisplay() {
+      if (!this.isEditing) return this.formData.password
+      if (this.editPwdUserTyped) return this.formData.password
+      if (this.editPwdRevealed) return this.formData.password || '123456'
+      return '******'
+    },
+    editPwdInputType() {
+      if (!this.isEditing) return this.showPassword ? 'text' : 'password'
+      // 用户自己输入新密码 → 眼睛控制明文/掩码
+      if (this.editPwdUserTyped) return this.showPassword ? 'text' : 'password'
+      // 点眼睛查看统一密码 → 眼睛控制明文/掩码
+      if (this.editPwdRevealed) return this.showPassword ? 'text' : 'password'
+      // 默认掩码占位
+      return 'password'
+    },
+    editPwdPlaceholder() {
+      if (!this.isEditing) return '请输入密码'
+      return '不修改请留空；修改请直接输入新密码'
+    },
     filteredUsers() {
       let list = [...this.allUsers]
       // 关键字搜索
@@ -444,7 +512,7 @@ export default {
     formRoleLabels() { return ROLE_OPTIONS.map(o => o.label) },
     formRoleIndex() { return ROLE_OPTIONS.findIndex(o => o.value === this.formData.role) }
   },
-  onShow() { this.checkPermission() },
+  async onShow() { await this.checkPermission() },
   mounted() {
     this.loadTheme()
     uni.$on('global-theme-changed', this.onThemeChanged)
@@ -478,18 +546,48 @@ export default {
     },
     onThemeChanged(theme) { this.currentTheme = theme },
     
-    checkPermission() {
-      const user = loadUser()
-      if (!user.hasLogin || !user.isAdmin) {
-        uni.showToast({ title: '无权限访问', icon: 'none' })
-        setTimeout(() => uni.redirectTo({ url: '/pages-pc/index/index' }), 800)
-        return
+    async checkPermission() {
+      const userStore = useUserStore()
+      try {
+        // 走服务端真实身份校验：localStorage 里的 isAdmin 不可信，
+        // 匿名 session / 过期登录都会被 requireAdmin 拒（返回 401）。
+        const profile = await userStore.fetchProfile()
+        const role = profile && profile.role
+        if (role !== 'super_admin' && role !== 'admin') {
+          const err = new Error('not admin')
+          err.code = 403
+          throw err
+        }
+        await this.loadData()
+      } catch (e) {
+        console.warn('[admin] 权限校验失败，跳转登录：', e && e.message)
+        // 401 = 未登录（可能没绑 tcbUuid 或登录态失效）→ 提示「请先登录」；
+        // 403 = 已登录但非管理员 → 提示「不是管理员」，并清掉本地的管理员缓存，
+        // 避免后续顶栏继续显示皇冠/「用户管理」入口造成误解。
+        const code = e && e.code
+        const isNotAdmin = code === 403
+        const isNoLogin = code === 401
+        if (isNotAdmin) {
+          try { uni.removeStorageSync('time_capsule_user') } catch (_) {}
+          userStore.logout()
+        } else if (isNoLogin) {
+          try { uni.removeStorageSync('time_capsule_user') } catch (_) {}
+        }
+        uni.showModal({
+          title: isNotAdmin ? '无权限' : '请先登录',
+          content: isNotAdmin
+            ? '当前账号不是管理员，无法访问「用户管理」。请用管理员账号登录后再访问。'
+            : '请使用管理员账号登录后访问。',
+          showCancel: false,
+          success: () => {
+            uni.redirectTo({ url: '/pages-pc/mine/mine?action=login' })
+          }
+        })
       }
-      this.loadData()
     },
     
-    loadData() {
-      this.allUsers = loadUsers()
+    async loadData() {
+      this.allUsers = await loadUsers()
       this.selectedIds = []
       if (this.currentPage > this.totalPages) {
         this.currentPage = this.totalPages
@@ -601,30 +699,30 @@ export default {
     },
     
     // 批量操作
-    batchDisable() {
+    async batchDisable() {
       if (this.selectedIds.length === 0) return
       uni.showModal({
         title: '批量禁用',
         content: `确定要禁用选中的 ${this.selectedIds.length} 位用户吗？`,
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            const count = batchUpdateStatus(this.selectedIds, 'disabled')
+            const count = await batchUpdateStatus(this.selectedIds, 'disabled')
             uni.showToast({ title: `已禁用 ${count} 位用户`, icon: 'success' })
-            this.loadData()
+            await this.loadData()
           }
         }
       })
     },
-    batchEnable() {
+    async batchEnable() {
       if (this.selectedIds.length === 0) return
       uni.showModal({
         title: '批量启用',
         content: `确定要启用选中的 ${this.selectedIds.length} 位用户吗？`,
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            const count = batchUpdateStatus(this.selectedIds, 'active')
+            const count = await batchUpdateStatus(this.selectedIds, 'active')
             uni.showToast({ title: `已启用 ${count} 位用户`, icon: 'success' })
-            this.loadData()
+            await this.loadData()
           }
         }
       })
@@ -658,6 +756,28 @@ export default {
     openDetail(user) {
       this.detailUser = user
       this.showDetailModal = true
+      this.showDetailPassword = false
+      this.detailPassword = ''
+      this.detailPasswordLoaded = false
+      this.detailPasswordLegacy = false
+    },
+    // 眼睛切换：首次展开时按需向服务端取解密后的真实密码（历史用户无密文则标记 legacy）
+    async toggleDetailPassword() {
+      this.showDetailPassword = !this.showDetailPassword
+      if (this.showDetailPassword && !this.detailPasswordLoaded && !this.detailPasswordLegacy && this.detailUser) {
+        try {
+          const res = await callFunction('adminGetUserPassword', { userId: this.detailUser._id })
+          if (res && res.legacy) {
+            this.detailPasswordLegacy = true
+          } else {
+            this.detailPassword = (res && res.password) || ''
+            this.detailPasswordLoaded = true
+          }
+        } catch (e) {
+          console.warn('[admin] 获取密码失败：', e && e.message)
+          this.detailPasswordLegacy = true
+        }
+      }
     },
     
     // 表单
@@ -665,13 +785,16 @@ export default {
       this.isEditing = false
       this.editingUserId = null
       this.formData = {
+        account: '',
         nickName: '',
         phone: '',
         email: '',
         role: 'user',
         avatarUrl: '👤',
-        status: 'active'
+        status: 'active',
+        password: ''
       }
+      this._resetEditPwdState()
       this.formError = ''
       this.showFormModal = true
     },
@@ -679,15 +802,53 @@ export default {
       this.isEditing = true
       this.editingUserId = user._id
       this.formData = {
+        account: user.account || '',
         nickName: user.nickName || '',
         phone: user.phone || '',
         email: user.email || '',
         role: user.role || 'user',
         avatarUrl: user.avatarUrl || '👤',
-        status: user.status || 'active'
+        status: user.status || 'active',
+        // 安全：绝不把存储的密码/哈希回填进表单；留空即"不修改"
+        password: ''
       }
+      this._resetEditPwdState()
       this.formError = ''
       this.showFormModal = true
+    },
+    _resetEditPwdState() {
+      this.editPwdRevealed = false
+      this.editPwdUserTyped = false
+      this.showPassword = false
+    },
+    // 眼睛切换：编辑态点眼睛查看统一密码 123456（明文/掩码切换）；不向服务端取真实密码
+    // （所有用户密码已统一为 123456；用户自己直接输入才视为改密）
+    toggleEditPwd() {
+      if (!this.isEditing) {
+        this.showPassword = !this.showPassword
+        return
+      }
+      // 用户已手动输入新密码：眼睛仅切明文/掩码
+      if (this.editPwdUserTyped) {
+        this.showPassword = !this.showPassword
+        return
+      }
+      // 点眼睛查看统一密码
+      this.editPwdRevealed = true
+      this.showPassword = !this.showPassword
+      // 首次展开展示统一密码；再点收起时清掉填充，回到掩码
+      if (this.showPassword) {
+        this.formData.password = '123456'
+      } else {
+        this.formData.password = ''
+        this.editPwdRevealed = false
+      }
+    },
+    // 用户在密码框输入（视为改密意图）
+    onEditPwdInput(e) {
+      this.editPwdUserTyped = true
+      this.editPwdRevealed = false
+      this.formData.password = e && e.detail ? e.detail.value : (e && e.target ? e.target.value : '')
     },
     closeFormModal() {
       this.showFormModal = false
@@ -698,44 +859,63 @@ export default {
     },
     
     validateForm() {
+      if (!this.formData.account.trim()) {
+        this.formError = '请输入账号'
+        return false
+      }
       if (!this.formData.nickName.trim()) {
         this.formError = '请输入用户昵称'
+        return false
+      }
+      if (!this.isEditing && !this.formData.password.trim()) {
+        this.formError = '请输入密码'
         return false
       }
       if (this.formData.phone && !/^1\d{10}$/.test(this.formData.phone)) {
         this.formError = '手机号格式不正确'
         return false
       }
-      if (this.formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.formData.email)) {
+      // 邮箱是首发信笺的重要凭证：必填
+      if (!this.formData.email || !this.formData.email.trim()) {
+        this.formError = '请输入邮箱（写信/收信必需）'
+        return false
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.formData.email.trim())) {
         this.formError = '邮箱格式不正确'
         return false
       }
       return true
     },
     
-    submitForm() {
+    async submitForm() {
       this.formError = ''
       if (!this.validateForm()) return
       
       try {
         if (this.isEditing) {
-          const result = updateUser(this.editingUserId, this.formData)
+          // 仅在用户实际编辑过密码时才附带 password；否则后端保持原密码不变
+          // （避免把掩码字符串 '******' 或未修改的解密密文白送回服务端）
+          const submitData = { ...this.formData }
+          if (!this.editPwdUserTyped || !String(submitData.password || '').trim()) {
+            delete submitData.password
+          }
+          const result = await updateUser(this.editingUserId, submitData)
           if (result) {
             this.showFormModal = false
             uni.showToast({ title: '修改成功', icon: 'success' })
-            this.loadData()
+            await this.loadData()
           } else {
             this.formError = '用户不存在'
           }
         } else {
-          addUser(this.formData)
+          await addUser(this.formData)
           this.showFormModal = false
           uni.showToast({ title: '添加成功', icon: 'success' })
-          this.loadData()
+          await this.loadData()
         }
       } catch (e) {
         console.error('submitForm error:', e)
-        this.formError = '操作失败，请重试'
+        this.formError = (e && e.message) || '操作失败，请重试'
       }
     },
     
@@ -752,11 +932,11 @@ export default {
       uni.showModal({
         title: `确认${actionText}`,
         content: `确定要${actionText}用户「${user.nickName}」吗？`,
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            updateUser(user._id, { status: newStatus })
+            await updateUser(user._id, { status: newStatus })
             uni.showToast({ title: `已${actionText}`, icon: 'success' })
-            this.loadData()
+            await this.loadData()
           }
         }
       })
@@ -771,14 +951,14 @@ export default {
       this.deleteTarget = user
       this.showDeleteModal = true
     },
-    doDeleteUser() {
+    async doDeleteUser() {
       if (!this.deleteTarget) return
       try {
-        deleteUser(this.deleteTarget._id)
+        await deleteUser(this.deleteTarget._id)
         this.showDeleteModal = false
         this.deleteTarget = null
         uni.showToast({ title: '删除成功', icon: 'success' })
-        this.loadData()
+        await this.loadData()
       } catch (e) {
         console.error('doDeleteUser error:', e)
         uni.showToast({ title: '删除失败', icon: 'none' })
@@ -1502,6 +1682,26 @@ export default {
   box-sizing: border-box;
   color: #2D1B0E;
   cursor: pointer;
+}
+
+.password-input-wrap {
+  position: relative;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1rem;
+  cursor: pointer;
+  color: #8B7355;
+}
+
+.password-detail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .form-error {

@@ -1,37 +1,40 @@
 <template>
-  <view :class="['envelope-card', variantClass, { 'is-sealed': isSealed }]" @click="onOpen">
+  <view :class="['envelope-card', { 'is-sealed': isSealed, 'is-delivered': isDelivered }]" @click="onOpen">
+    <!-- 信封顶部倒三角封口 -->
     <view class="envelope-flap">
-      <view class="seal-dot" v-if="letter.status === 'sealed' && !letter.isPublic"></view>
+      <view class="flap-triangle"></view>
+      <!-- 信戳 -->
+      <view class="envelope-seal" v-if="letter.status === 'sealed' && !letter.isPublic">
+        <view class="seal-inner" v-if="letter.seal && letter.seal !== 'none'">
+          <text class="seal-icon">{{ getSealIcon(letter.seal) }}</text>
+        </view>
+        <view class="seal-inner seal-default" v-else></view>
+      </view>
     </view>
 
-    <view class="envelope-panel">
+    <!-- 信封内容区域 -->
+    <view class="envelope-content">
+      <!-- 状态标签 -->
       <view class="envelope-header">
-        <view class="envelope-icon">✉</view>
-        <view class="envelope-state">
-          <text class="state-label">{{ letter.isPublic ? '公开信封' : '私密信封' }}</text>
-          <text class="state-badge" v-if="letter.status === 'sealed'">投递中</text>
-          <text class="state-badge delivered" v-else>已送达</text>
-        </view>
+        <text class="state-badge sealed" v-if="letter.status === 'sealed'">投递中</text>
+        <text class="state-badge delivered" v-else>已送达</text>
       </view>
 
+      <!-- 标题 -->
       <view class="envelope-title-row">
         <text class="envelope-title">{{ letter.title }}</text>
-        <text class="feature-tag" v-if="letter.isFeatured">精选</text>
       </view>
 
-      <view class="envelope-content">
-        <text class="envelope-hint">{{ hintText }}</text>
+      <!-- 内容预览 -->
+      <view class="envelope-preview" v-if="letter.content">
+        <text class="preview-text">{{ previewText }}</text>
       </view>
 
-      <view class="envelope-info-row">
-        <text class="envelope-time">{{ formatDateShort(letter.createdAt) }}</text>
-        <text class="envelope-reply" v-if="letter.replies && letter.replies.length > 0">{{ letter.replies.length }} 回信</text>
+      <!-- 日期 -->
+      <view class="envelope-date">
+        <text class="date-text">{{ dateText }}</text>
       </view>
-
-      <view class="envelope-action">点击查看信笺内容</view>
     </view>
-
-    <text v-if="showToggle" class="toggle-badge" @click.stop="onTogglePublic">{{ letter.isPublic ? '公开' : '私密' }}</text>
   </view>
 </template>
 
@@ -48,23 +51,37 @@ export default {
     isSealed() {
       return this.letter.status === 'sealed' && !this.letter.isPublic
     },
-    hintText() {
-      return (this.letter.status === 'delivered' || this.letter.isPublic) ? '点击打开信封查看内容' : '信封还未开启'
+    isDelivered() {
+      return this.letter.status === 'delivered'
     },
-    variantClass() {
-      // Map templateId to a visual variant class
-      const map = { wood: 'variant-wood', bamboo: 'variant-bamboo', scroll: 'variant-scroll', kraft: 'variant-kraft', translucent: 'variant-translucent' }
-      return map[this.letter.templateId] || 'variant-kraft'
+    previewText() {
+      if (!this.letter.content) return ''
+      const text = this.letter.content.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ')
+      return text.length > 100 ? text.substring(0, 100) + '...' : text
+    },
+    dateText() {
+      if (!this.letter.createTime || !this.letter.deliveryTime) return ''
+      return `${formatDateShort(this.letter.createTime)} → ${formatDateShort(this.letter.deliveryTime)}`
     }
   },
   methods: {
     onOpen() {
       this.$emit('open', this.letter)
     },
-    onTogglePublic() {
-      this.$emit('toggle-public', this.letter)
-    },
-    formatDateShort
+    getSealIcon(sealId) {
+      const sealMap = {
+        none: '',
+        time: '⏳',
+        fire: '🔥',
+        heart: '💗',
+        flower: '🌸',
+        star: '⭐',
+        butterfly: '🦋',
+        feather: '🪶',
+        leaf: '🍂'
+      }
+      return sealMap[sealId] || ''
+    }
   }
 }
 </script>
@@ -72,206 +89,187 @@ export default {
 <style scoped>
 .envelope-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 210px;
-  border-radius: 18px;
+  min-height: 220px;
+  background: #FFFFFF;
+  border-radius: 16px;
   overflow: hidden;
-  border: 1px solid rgba(157, 112, 65, 0.16);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.06);
+  border: 1px solid #E8DFD4;
+  box-shadow: 
+    0 4px 16px rgba(45, 27, 14, 0.06),
+    0 1px 3px rgba(139, 94, 52, 0.08);
   cursor: pointer;
-  transition: transform .2s ease, box-shadow .2s ease;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .envelope-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.1);
+  box-shadow: 
+    0 8px 24px rgba(45, 27, 14, 0.08),
+    0 2px 8px rgba(139, 94, 52, 0.1);
 }
 
+/* 信封顶部倒三角封口 */
 .envelope-flap {
   position: relative;
-  height: 36px;
-  background: rgba(255,255,255,0.95);
+  height: 50px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 8px;
+  background: #FFFFFF;
 }
 
-.envelope-flap::after {
+.flap-triangle {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 100px solid transparent;
+  border-right: 100px solid transparent;
+  border-bottom: 50px solid #FFF8F0;
+  z-index: 1;
+}
+
+.flap-triangle::before {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -16px;
-  height: 32px;
-  background: inherit;
-  transform: skewY(-4deg);
-  border-bottom-left-radius: 18px;
-  border-bottom-right-radius: 18px;
+  top: 2px;
+  left: -97px;
+  width: 0;
+  height: 0;
+  border-left: 97px solid transparent;
+  border-right: 97px solid transparent;
+  border-bottom: 48px solid #FFFFFF;
+  z-index: 1;
 }
 
-.envelope-card.is-sealed .envelope-flap::after {
-  background: radial-gradient(circle at center top, rgba(255,255,255,0.9) 0%, rgba(255,245,230,0.6) 40%, transparent 60%);
-}
-
-.seal-dot {
+.flap-triangle::after {
+  content: '';
   position: absolute;
-  left: 50%;
-  top: 8px;
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  border-radius: 50%;
-  background: #B95D22;
-  box-shadow: 0 0 0 4px rgba(185,93,34,0.18);
+  bottom: -2px;
+  left: -95px;
+  width: 0;
+  height: 0;
+  border-left: 95px solid transparent;
+  border-right: 95px solid transparent;
+  border-bottom: 46px solid #E8DFD4;
+  z-index: 0;
 }
 
-.envelope-panel {
+/* 信戳 */
+.envelope-seal {
+  position: relative;
+  z-index: 10;
+  margin-top: -15px;
+}
+
+.seal-inner {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #C97B56 0%, #B95D22 50%, #9D4E1A 100%);
+  box-shadow: 
+    0 0 0 6px rgba(201, 123, 86, 0.2),
+    0 2px 8px rgba(185, 93, 34, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: sealPulse 3s ease-in-out infinite;
+}
+
+.seal-inner.seal-default {
+  background: linear-gradient(135deg, #C97B56 0%, #B95D22 50%, #9D4E1A 100%);
+}
+
+.seal-icon {
+  font-size: 14px;
+  color: white;
+}
+
+@keyframes sealPulse {
+  0%, 100% { box-shadow: 0 0 0 6px rgba(201, 123, 86, 0.2), 0 2px 8px rgba(185, 93, 34, 0.3); }
+  50% { box-shadow: 0 0 0 10px rgba(201, 123, 86, 0.15), 0 2px 12px rgba(185, 93, 34, 0.4); }
+}
+
+/* 信封内容区域 */
+.envelope-content {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 18px 18px 16px;
-  background: rgba(255,255,255,0.88);
-  min-height: 170px;
+  padding: 16px 24px 20px;
+  background: #FFFFFF;
 }
 
+/* 状态标签 */
 .envelope-header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.envelope-icon {
-  width: 34px;
-  height: 34px;
-  line-height: 34px;
-  text-align: center;
-  border-radius: 10px;
-  background: rgba(230, 205, 175, 0.35);
-  color: #8B5A2B;
-  font-size: 18px;
-}
-
-.envelope-state {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.state-label {
-  color: #8D5E34;
-  font-size: 12px;
+  justify-content: flex-end;
 }
 
 .state-badge {
-  padding: 2px 8px;
-  border-radius: 12px;
-  background: rgba(212, 118, 60, 0.12);
-  color: #9D6F42;
+  padding: 3px 12px;
+  border-radius: 999px;
   font-size: 12px;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+
+.state-badge.sealed {
+  background: linear-gradient(135deg, rgba(255, 193, 7, 0.2) 0%, rgba(255, 152, 0, 0.15) 100%);
+  color: #E65100;
 }
 
 .state-badge.delivered {
-  background: rgba(95, 150, 90, 0.14);
-  color: #5F965A;
+  background: linear-gradient(135deg, rgba(76, 175, 80, 0.15) 0%, rgba(67, 160, 71, 0.12) 100%);
+  color: #388E3C;
 }
 
+/* 标题区域 */
 .envelope-title-row {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 10px;
 }
 
 .envelope-title {
   font-size: 18px;
   font-weight: 700;
   color: #2B170D;
-  line-height: 1.3;
+  line-height: 1.4;
   flex: 1;
+  letter-spacing: 0.3px;
 }
 
-.feature-tag {
-  flex-shrink: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(217, 118, 63, 0.12);
-  color: #D9763F;
-  font-size: 12px;
+/* 内容预览 */
+.envelope-preview {
+  margin-top: 4px;
 }
 
-.envelope-content {
-  min-height: 44px;
-}
-
-.envelope-hint {
-  display: block;
-  color: #7F6B55;
-  font-size: 13px;
+.preview-text {
+  font-size: 14px;
+  color: #6B5344;
   line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
 }
 
-.envelope-info-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: #A68767;
+/* 日期 */
+.envelope-date {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px dashed #E8DFD4;
+}
+
+.date-text {
   font-size: 12px;
+  color: #A08060;
+  font-weight: 500;
 }
-
-.envelope-action {
-  margin-top: 10px;
-  padding: 10px 14px;
-  border-radius: 999px;
-  text-align: center;
-  background: rgba(239, 157, 85, 0.12);
-  color: #B15B22;
-  font-size: 13px;
-}
-
-.toggle-badge {
-  position: absolute;
-  bottom: 16px;
-  right: 16px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  color: #7A5233;
-  background: rgba(255,255,255,0.8);
-  border: 1px solid rgba(157, 112, 65, 0.16);
-}
-
-.envelope-card.is-sealed .toggle-badge {
-  background: rgba(255, 239, 212, 0.95);
-}
-
-.envelope-card.is-sealed .envelope-panel {
-  background: rgba(249, 240, 224, 0.95);
-}
-
-.envelope-card.is-sealed {
-  border-color: rgba(156, 97, 33, 0.18);
-}
-
-/* Variants (visual approximations based on reference images) */
-.variant-wood .envelope-panel {
-  background: linear-gradient(180deg, #FCF7EE 0%, #F4E7D3 100%);
-}
-
-.variant-bamboo .envelope-panel {
-  background: linear-gradient(180deg, #FCF9F1 0%, #F2EDE0 100%);
-  background-image: repeating-linear-gradient(90deg, rgba(0,0,0,0.03) 0 1px, transparent 1px 10px);
-}
-
-.variant-scroll .envelope-panel {
-  background: linear-gradient(180deg, #FFF7E6 0%, #FFEFDA 100%);
-}
-
-.variant-kraft .envelope-panel {
-  background: linear-gradient(180deg, #F5E8D8 0%, #E9D1B8 100%);
-}
-
-.variant-translucent .envelope-panel {
-  background: rgba(255,255,255,0.85);
-  backdrop-filter: blur(8px);
-}
-
 </style>

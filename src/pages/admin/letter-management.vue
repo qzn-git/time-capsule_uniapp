@@ -138,7 +138,7 @@
 </template>
 
 <script>
-import { loadLetters, saveLetters, loadUser, MOCK_LETTERS } from '@/utils/storage.js'
+import { loadLetters, deleteLetter as deleteLetterApi, setFeatured, createLetter, loadUser, MOCK_LETTERS } from '@/utils/storage.js'
 import TabBar from '@/components/TabBar.vue'
 
 export default {
@@ -202,8 +202,8 @@ export default {
         })
       }
     },
-    loadData() {
-      this.letters = loadLetters().filter(l => l.isPublic !== false)
+    async loadData() {
+      this.letters = (await loadLetters()).filter(l => l.isPublic !== false)
     },
     getStatusText(status) {
       const map = {
@@ -248,11 +248,10 @@ export default {
         title: '确认删除',
         content: '删除后不可恢复，确定要删除该信笺吗？',
         confirmColor: '#C4564A',
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            const filtered = this.letters.filter(l => l._id !== id)
-            saveLetters(filtered)
-            this.letters = filtered
+            await deleteLetterApi(id)
+            this.letters = (await loadLetters()).filter(l => l.isPublic !== false)
             uni.showToast({
               title: '已删除',
               icon: 'success'
@@ -261,13 +260,10 @@ export default {
         }
       })
     },
-    toggleFeatured(letter) {
+    async toggleFeatured(letter) {
       const newFeatured = !letter.isFeatured
-      letter.isFeatured = newFeatured
-      if (newFeatured) {
-        letter.isPublic = true
-      }
-      saveLetters(this.letters)
+      await setFeatured(letter._id, newFeatured)
+      this.letters = (await loadLetters()).filter(l => l.isPublic !== false)
       uni.showToast({
         title: newFeatured ? '已设为精选并公开' : '已取消精选',
         icon: 'none'
@@ -278,11 +274,13 @@ export default {
         title: '清除演示信笺',
         content: '确定要清除所有演示信笺吗？你创建的信笺不会受影响。',
         confirmColor: '#C4564A',
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            const userLetters = this.letters.filter(l => !l._id || l._id.indexOf('mock_') !== 0)
-            saveLetters(userLetters)
-            this.letters = userLetters
+            const mockLetters = this.letters.filter(l => l._id && l._id.indexOf('mock_') === 0)
+            for (const m of mockLetters) {
+              await deleteLetterApi(m._id)
+            }
+            this.letters = (await loadLetters()).filter(l => l.isPublic !== false)
             uni.showToast({
               title: '演示信笺已清除',
               icon: 'success'
@@ -295,13 +293,18 @@ export default {
       uni.showModal({
         title: '重置演示信笺',
         content: '确定要重置演示信笺吗？你创建的信笺不会受影响。',
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            const userLetters = this.letters.filter(l => !l._id || l._id.indexOf('mock_') !== 0)
-            const fresh = JSON.parse(JSON.stringify(MOCK_LETTERS))
-            const all = fresh.concat(userLetters)
-            saveLetters(all)
-            this.letters = all
+            const all = await loadLetters()
+            const mockLetters = all.filter(l => l._id && l._id.indexOf('mock_') === 0)
+            for (const m of mockLetters) {
+              await deleteLetterApi(m._id)
+            }
+            for (const m of MOCK_LETTERS) {
+              const copy = JSON.parse(JSON.stringify(m))
+              await createLetter(copy)
+            }
+            this.letters = (await loadLetters()).filter(l => l.isPublic !== false)
             uni.showToast({
               title: '演示信笺已重置',
               icon: 'success'

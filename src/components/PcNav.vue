@@ -82,8 +82,8 @@
                 <text class="dropdown-icon">👤</text>
                 <text>个人信息</text>
               </view>
-              <view class="dropdown-item" @click="goLetterManagement" v-if="user.isAdmin">
-                <text class="dropdown-icon">🖼️</text>
+              <view class="dropdown-item" @click="goLetterManagement" v-if="user.hasLogin">
+                <text class="dropdown-icon">📝</text>
                 <text>信笺管理</text>
               </view>
               <view class="dropdown-item" @click="goUserManagement" v-if="user.isAdmin">
@@ -238,7 +238,8 @@ export default {
     },
     goLetterManagement() {
       this.showAvatarMenu = false
-      uni.navigateTo({ url: '/pages-pc/admin/letter-management' })
+      const url = this.user.isAdmin ? '/pages-pc/admin/letter-management' : '/pages-pc/mine/letter-management'
+      uni.navigateTo({ url })
     },
     goUserManagement() {
       this.showAvatarMenu = false

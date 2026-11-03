@@ -6,11 +6,11 @@
       <text class="music-panel-close" @click="close">✕</text>
     </view>
     <view class="music-list">
-      <view 
-        v-for="(music, index) in musicList" 
+      <view
+        v-for="(music, index) in audioState.musicList"
         :key="index"
         class="music-item"
-        :class="{ active: currentIndex === index }"
+        :class="{ active: audioState.currentIndex === index }"
         @click="playMusic(index)"
       >
         <view class="music-item-index">
@@ -21,12 +21,12 @@
           <text class="music-item-artist">{{ music.artist }}</text>
         </view>
         <view class="music-item-action">
-          <text v-if="currentIndex === index && isPlaying" class="playing-indicator">▶</text>
+          <text v-if="audioState.currentIndex === index && audioState.isPlaying" class="playing-indicator">▶</text>
           <text v-else class="play-icon">▶</text>
         </view>
       </view>
     </view>
-    
+
     <view class="music-controls" v-if="currentMusic">
       <view class="music-current">
         <text class="music-current-title">{{ currentMusic.title }}</text>
@@ -38,22 +38,22 @@
           <div class="music-progress-thumb" :style="{ left: progressPercent + '%' }"></div>
         </div>
         <view class="music-time">
-          <text>{{ formatTime(currentTime) }}</text>
-          <text>{{ formatTime(duration) }}</text>
+          <text>{{ formatTime(audioState.currentTime) }}</text>
+          <text>{{ formatTime(audioState.duration) }}</text>
         </view>
       </view>
       <view class="music-control-buttons">
         <view class="control-btn" @click="prevMusic" title="上一首">
           <text>⏮</text>
         </view>
-        <view class="control-btn play-btn" @click="togglePlay" :title="isPlaying ? '暂停' : '播放'">
-          <text>{{ isPlaying ? '⏸' : '▶' }}</text>
+        <view class="control-btn play-btn" @click="togglePlay" :title="audioState.isPlaying ? '暂停' : '播放'">
+          <text>{{ audioState.isPlaying ? '⏸' : '▶' }}</text>
         </view>
         <view class="control-btn" @click="nextMusic" title="下一首">
           <text>⏭</text>
         </view>
-        <view class="control-btn" :class="{ active: isLoop }" @click="toggleLoop" title="循环模式">
-          <text>{{ isLoop ? '🔁' : '➡️' }}</text>
+        <view class="control-btn" :class="{ active: audioState.isLoop }" @click="toggleLoop" title="循环模式">
+          <text>{{ audioState.isLoop ? '🔁' : '➡️' }}</text>
         </view>
       </view>
     </view>
@@ -65,6 +65,17 @@
 </template>
 
 <script>
+import {
+  audioState,
+  playMusic as apiPlay,
+  togglePlay as apiToggle,
+  nextMusic as apiNext,
+  prevMusic as apiPrev,
+  toggleLoop as apiToggleLoop,
+  seek as apiSeek,
+  getAudio
+} from '@/utils/audioPlayer.js'
+
 export default {
   name: 'MusicPlayer',
   props: {
@@ -75,224 +86,64 @@ export default {
   },
   data() {
     return {
-      isPlaying: false,
-      currentIndex: -1,
-      currentTime: 0,
-      duration: 0,
-      isLoop: true,
-      isDragging: false,
-      audio: null,
-      preloadAudio: null,
-      musicList: [
-        {
-          title: '时光漫步',
-          artist: '时光钢琴',
-          url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'
-        },
-        {
-          title: '静谧之夜',
-          artist: '舒缓音乐',
-          url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3'
-        },
-        {
-          title: '回忆长廊',
-          artist: '怀旧旋律',
-          url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3'
-        },
-        {
-          title: '温暖时光',
-          artist: '治愈音乐',
-          url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3'
-        },
-        {
-          title: '思绪飘散',
-          artist: '宁静钢琴',
-          url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3'
-        },
-        {
-          title: '时光信笺',
-          artist: '回忆主题',
-          url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3'
-        },
-        {
-          title: '岁月如歌',
-          artist: '钢琴曲',
-          url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3'
-        },
-        {
-          title: '梦幻时光',
-          artist: '环境音乐',
-          url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3'
-        }
-      ],
-      updateTimer: null
+      audioState,
+      isDragging: false
     }
   },
   computed: {
     currentMusic() {
-      return this.musicList[this.currentIndex] || null
+      return audioState.musicList[audioState.currentIndex] || null
     },
     progressPercent() {
-      if (!this.duration) return 0
-      return Math.min(100, (this.currentTime / this.duration) * 100)
+      if (!audioState.duration) return 0
+      return Math.min(100, (audioState.currentTime / audioState.duration) * 100)
+    }
+  },
+  watch: {
+    'audioState.isPlaying'(val) {
+      // 同步给导航栏的播放图标
+      this.$emit('play-state-change', val)
     }
   },
   mounted() {
     // #ifdef H5
     this.$nextTick(() => {
       this.bindProgressEvents()
+      // 同步当前播放状态到导航栏（跨页面恢复时保持图标正确）
+      this.$emit('play-state-change', audioState.isPlaying)
     })
     // #endif
   },
   beforeUnmount() {
-    // #ifdef H5
+    // 注意：只解绑 UI 事件，不销毁音频，保持跨页面连续播放
     this.unbindProgressEvents()
-    this.destroyAudio()
-    if (this.updateTimer) {
-      clearInterval(this.updateTimer)
-    }
-    // #endif
+    audioState.isDragging = false
   },
   methods: {
-    ensureAudio() {
-      // #ifdef H5
-      if (this.audio) return
-      this.audio = new Audio()
-      this.audio.loop = false
-      this.audio.preload = 'auto'
-      
-      this.audio.addEventListener('play', () => {
-        this.isPlaying = true
-        this.startProgressUpdate()
-        this.$emit('play-state-change', true)
-      })
-      
-      this.audio.addEventListener('pause', () => {
-        this.isPlaying = false
-        this.stopProgressUpdate()
-        this.$emit('play-state-change', false)
-      })
-      
-      this.audio.addEventListener('loadedmetadata', () => {
-        if (this.audio) {
-          this.duration = this.audio.duration
-        }
-      })
-      
-      this.audio.addEventListener('timeupdate', () => {
-        if (this.audio) {
-          this.currentTime = this.audio.currentTime
-        }
-      })
-      
-      this.audio.addEventListener('ended', () => {
-        if (this.isLoop) {
-          if (this.audio) {
-            this.audio.currentTime = 0
-            this.audio.play().catch(() => {})
-          }
-        } else {
-          this.nextMusic()
-        }
-      })
-      
-      this.audio.addEventListener('error', (e) => {
-        console.error('Audio error:', e)
-        this.isPlaying = false
-        this.$emit('play-state-change', false)
-        uni.showToast({
-          title: '音乐加载失败，请稍后重试',
-          icon: 'none'
-        })
-      })
-      // #endif
-    },
-    destroyAudio() {
-      // #ifdef H5
-      if (this.audio) {
-        try {
-          this.audio.pause()
-          this.audio.src = ''
-        } catch (e) {
-          console.error('destroyAudio error:', e)
-        }
-        this.audio = null
-      }
-      // #endif
-    },
     playMusic(index) {
       // #ifdef H5
-      this.ensureAudio()
-      if (!this.audio) return
-
-      this.currentIndex = index
-      const music = this.musicList[index]
-
-      this.audio.src = music.url
-      this.audio.play().catch((err) => {
-        console.error('Play failed:', err)
-        uni.showToast({
-          title: '请点击页面后重试',
-          icon: 'none'
-        })
-      })
-
-      // 预加载下一首
-      this.preloadNext()
-
-      // 控制区渲染后重新绑定进度条事件
-      this.$nextTick(() => {
-        this.unbindProgressEvents()
-        this.bindProgressEvents()
-      })
-      // #endif
-    },
-    preloadNext() {
-      // #ifdef H5
-      const nextIndex = (this.currentIndex + 1) % this.musicList.length
-      const nextMusic = this.musicList[nextIndex]
-      if (!nextMusic) return
-
-      if (this.preloadAudio) {
-        this.preloadAudio.src = ''
-      }
-      this.preloadAudio = new Audio()
-      this.preloadAudio.preload = 'auto'
-      this.preloadAudio.src = nextMusic.url
+      apiPlay(index)
       // #endif
     },
     togglePlay() {
       // #ifdef H5
-      this.ensureAudio()
-      if (!this.audio) return
-      
-      if (this.isPlaying) {
-        this.audio.pause()
-      } else {
-        if (this.currentIndex === -1) {
-          this.playMusic(0)
-        } else {
-          this.audio.play().catch(() => {})
-        }
-      }
+      apiToggle()
+      // #endif
+    },
+    nextMusic() {
+      // #ifdef H5
+      apiNext()
       // #endif
     },
     prevMusic() {
-      if (this.currentIndex <= 0) {
-        this.playMusic(this.musicList.length - 1)
-      } else {
-        this.playMusic(this.currentIndex - 1)
-      }
-    },
-    nextMusic() {
-      if (this.currentIndex >= this.musicList.length - 1) {
-        this.playMusic(0)
-      } else {
-        this.playMusic(this.currentIndex + 1)
-      }
+      // #ifdef H5
+      apiPrev()
+      // #endif
     },
     toggleLoop() {
-      this.isLoop = !this.isLoop
+      // #ifdef H5
+      apiToggleLoop()
+      // #endif
     },
     bindProgressEvents() {
       // #ifdef H5
@@ -300,13 +151,16 @@ export default {
       if (!bar) return
 
       this._onBarDown = (e) => {
-        if (!this.audio || !this.duration) return
+        const a = getAudio()
+        if (!a || !audioState.duration) return
         this.isDragging = true
+        audioState.isDragging = true
         this.seekToEvent(e)
         e.preventDefault()
       }
       this._onBarClick = (e) => {
-        if (!this.audio || !this.duration) return
+        const a = getAudio()
+        if (!a || !audioState.duration) return
         if (!this.isDragging) {
           this.seekToEvent(e)
         }
@@ -318,6 +172,7 @@ export default {
       }
       this._onBarUp = () => {
         this.isDragging = false
+        audioState.isDragging = false
       }
 
       bar.addEventListener('mousedown', this._onBarDown)
@@ -327,8 +182,10 @@ export default {
 
       // 触摸支持
       this._onTouchStart = (e) => {
-        if (!this.audio || !this.duration) return
+        const a = getAudio()
+        if (!a || !audioState.duration) return
         this.isDragging = true
+        audioState.isDragging = true
         this.seekToEvent(e)
         e.preventDefault()
       }
@@ -339,6 +196,7 @@ export default {
       }
       this._onTouchEnd = () => {
         this.isDragging = false
+        audioState.isDragging = false
       }
       bar.addEventListener('touchstart', this._onTouchStart, { passive: false })
       bar.addEventListener('touchmove', this._onTouchMove, { passive: false })
@@ -361,29 +219,13 @@ export default {
     },
     seekToEvent(e) {
       // #ifdef H5
-      if (!this.audio || !this.duration) return
       const bar = this.$refs.progressBar
       if (!bar) return
       const rect = bar.getBoundingClientRect()
       const clientX = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : 0)
       const percent = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
-      this.audio.currentTime = percent * this.duration
-      this.currentTime = percent * this.duration
+      apiSeek(percent)
       // #endif
-    },
-    startProgressUpdate() {
-      if (this.updateTimer) clearInterval(this.updateTimer)
-      this.updateTimer = setInterval(() => {
-        if (this.audio) {
-          this.currentTime = this.audio.currentTime
-        }
-      }, 500)
-    },
-    stopProgressUpdate() {
-      if (this.updateTimer) {
-        clearInterval(this.updateTimer)
-        this.updateTimer = null
-      }
     },
     formatTime(seconds) {
       if (!seconds || isNaN(seconds)) return '00:00'

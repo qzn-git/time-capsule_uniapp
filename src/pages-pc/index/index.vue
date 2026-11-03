@@ -55,21 +55,60 @@
           </view>
           <view class="pc-feature-grid">
             <view class="pc-feature-card">
+              <view class="pc-card-deco" aria-hidden="true">
+                <svg class="pc-card-corner" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="40" cy="40" r="30" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.5" opacity="0.5" />
+                  <circle cx="40" cy="40" r="22" fill="none" stroke="currentColor" stroke-width="0.8" />
+                  <text x="40" y="32" text-anchor="middle" fill="currentColor" font-size="6" font-family="serif" letter-spacing="0.5">时光</text>
+                  <text x="40" y="46" text-anchor="middle" fill="currentColor" font-size="11" font-family="serif">⏰</text>
+                  <text x="40" y="58" text-anchor="middle" fill="currentColor" font-size="5" font-family="serif" letter-spacing="0.5">TIMING</text>
+                </svg>
+              </view>
+              <view class="pc-card-spine"></view>
               <view class="pc-feature-icon">⏰</view>
               <h3>智能定时投递</h3>
               <p>设定精确送达日期，到期后系统自动将信笺推送给收信人，让心意准时抵达。</p>
             </view>
             <view class="pc-feature-card">
-              <view class="pc-feature-icon">🎨</view>
-              <h3>精美信纸模板</h3>
-              <p>12种精心设计的信纸背景，搭配多种线条样式，为每封信注入独特的个人印记。</p>
+              <view class="pc-card-deco" aria-hidden="true">
+                <svg class="pc-card-corner" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M22 52 Q 12 52, 12 42 Q 12 33, 21 33 Q 23 22, 35 23 Q 41 14, 51 20 Q 61 18, 63 28 Q 72 30, 70 40 Q 72 50, 60 52 Z" fill="none" stroke="currentColor" stroke-width="1.2" />
+                  <rect x="33" y="38" width="14" height="12" rx="1.8" fill="none" stroke="currentColor" stroke-width="1" />
+                  <path d="M36 38 V 35 Q 36 31, 40 31 Q 44 31, 44 35 V 38" fill="none" stroke="currentColor" stroke-width="1" />
+                  <circle cx="40" cy="44" r="1.3" fill="currentColor" />
+                  <text x="40" y="64" text-anchor="middle" fill="currentColor" font-size="5" font-family="serif" letter-spacing="0.5">SYNC</text>
+                </svg>
+              </view>
+              <view class="pc-card-spine"></view>
+              <view class="pc-feature-icon">🔐</view>
+              <h3>永久云端珍藏</h3>
+              <p>信笺端到端加密，永久存档于云端，手机、电脑多端实时同步，多年后依然完好如初。</p>
             </view>
             <view class="pc-feature-card">
-              <view class="pc-feature-icon">🤖</view>
-              <h3>AI 智能润色</h3>
-              <p>内置多种文风润色选项，温柔、文艺、幽默、励志、古风，让表达更加动人。</p>
+              <view class="pc-card-deco" aria-hidden="true">
+                <svg class="pc-card-corner" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M30 58 V 26 L 56 20 V 48" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
+                  <ellipse cx="25" cy="58" rx="6.5" ry="4.8" fill="none" stroke="currentColor" stroke-width="1.2" />
+                  <ellipse cx="51" cy="48" rx="6.5" ry="4.8" fill="none" stroke="currentColor" stroke-width="1.2" />
+                  <path d="M56 20 L 56 16 Q 59 16, 61 18" fill="none" stroke="currentColor" stroke-width="0.8" stroke-linecap="round" />
+                  <text x="40" y="68" text-anchor="middle" fill="currentColor" font-size="5" font-family="serif" letter-spacing="0.5">MUSIC</text>
+                </svg>
+              </view>
+              <view class="pc-card-spine"></view>
+              <view class="pc-feature-icon">🎵</view>
+              <h3>心情背景音乐</h3>
+              <p>书写与开启时自动匹配专属背景音乐，让情绪随旋律流淌，时光的仪式感加倍。</p>
             </view>
             <view class="pc-feature-card">
+              <view class="pc-card-deco" aria-hidden="true">
+                <svg class="pc-card-corner" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="40" cy="40" r="26" fill="currentColor" opacity="0.18" />
+                  <circle cx="40" cy="40" r="22" fill="none" stroke="currentColor" stroke-width="1" />
+                  <path d="M40 28 L44 38 L54 38 L46 44 L49 54 L40 48 L31 54 L34 44 L26 38 L36 38 Z" fill="currentColor" opacity="0.45" />
+                  <circle cx="40" cy="40" r="26" fill="none" stroke="currentColor" stroke-width="0.6" stroke-dasharray="1.5 1.5" />
+                </svg>
+              </view>
+              <view class="pc-card-spine"></view>
               <view class="pc-feature-icon">🔒</view>
               <h3>时光封印仪式</h3>
               <p>信笺创建后进入「封印」状态，带有精美的封印动画，还原拆信的仪式感。</p>
@@ -87,24 +126,60 @@
           </view>
           <view class="pc-steps">
             <view class="pc-step">
+              <view class="pc-card-deco" aria-hidden="true">
+                <svg class="pc-card-corner" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="10" y="18" width="36" height="24" rx="1.5" fill="none" stroke="currentColor" stroke-width="0.9" />
+                  <path d="M10 18 L28 32 L46 18" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round" />
+                  <path d="M14 21 L26 30" fill="none" stroke="currentColor" stroke-width="0.5" stroke-dasharray="1.5 1" />
+                  <path d="M42 21 L30 30" fill="none" stroke="currentColor" stroke-width="0.5" stroke-dasharray="1.5 1" />
+                </svg>
+              </view>
               <view class="pc-step-num">01</view>
               <h4>写下心意</h4>
-              <p>选择收信人，编辑文字内容，支持富文本排版与图片插入</p>
+              <p>选择收信人，编辑文字内容，支持富文本排版与编辑</p>
             </view>
             <view class="pc-step-arrow">→</view>
             <view class="pc-step">
+              <view class="pc-card-deco" aria-hidden="true">
+                <svg class="pc-card-corner" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="30" cy="32" r="16" fill="none" stroke="currentColor" stroke-width="0.9" />
+                  <line x1="30" y1="20" x2="30" y2="32" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" />
+                  <line x1="30" y1="32" x2="38" y2="36" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" />
+                  <line x1="30" y1="10" x2="30" y2="14" stroke="currentColor" stroke-width="0.7" stroke-linecap="round" />
+                  <line x1="30" y1="50" x2="30" y2="54" stroke="currentColor" stroke-width="0.7" stroke-linecap="round" />
+                  <line x1="8" y1="32" x2="12" y2="32" stroke="currentColor" stroke-width="0.7" stroke-linecap="round" />
+                  <line x1="48" y1="32" x2="52" y2="32" stroke="currentColor" stroke-width="0.7" stroke-linecap="round" />
+                </svg>
+              </view>
               <view class="pc-step-num">02</view>
               <h4>设定时间</h4>
               <p>选择未来送达日期，可以是生日、纪念日或任何特殊时刻</p>
             </view>
             <view class="pc-step-arrow">→</view>
             <view class="pc-step">
+              <view class="pc-card-deco" aria-hidden="true">
+                <svg class="pc-card-corner" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="30" cy="30" r="18" fill="currentColor" opacity="0.22" />
+                  <circle cx="30" cy="30" r="15" fill="none" stroke="currentColor" stroke-width="0.9" />
+                  <path d="M30 21 L33 28 L40 28 L34 32 L36 39 L30 35 L24 39 L26 32 L20 28 L27 28 Z" fill="currentColor" opacity="0.5" />
+                  <circle cx="30" cy="30" r="18" fill="none" stroke="currentColor" stroke-width="0.4" stroke-dasharray="1 1.2" />
+                </svg>
+              </view>
               <view class="pc-step-num">03</view>
-              <h4>封印信笺</h4>
+              <h4>投递信笺</h4>
               <p>选择心仪的信纸模板，完成封印仪式，等待时间流转</p>
             </view>
             <view class="pc-step-arrow">→</view>
             <view class="pc-step">
+              <view class="pc-card-deco" aria-hidden="true">
+                <svg class="pc-card-corner" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 30 Q 22 22, 30 28 Q 38 22, 48 30" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" />
+                  <path d="M30 28 L30 18" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" />
+                  <path d="M27 16 L30 13 L33 16" fill="none" stroke="currentColor" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M14 38 Q 24 44, 32 38 Q 40 44, 48 38" fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" />
+                  <circle cx="30" cy="46" r="2" fill="currentColor" opacity="0.4" />
+                </svg>
+              </view>
               <view class="pc-step-num">04</view>
               <h4>准时送达</h4>
               <p>到期自动通知收信人，拆开信封，感受穿越时光的温度</p>
@@ -124,26 +199,13 @@
 
           <!-- 信笺网格 -->
           <view class="pc-letter-grid" v-if="demoLetters.length > 0">
-            <view
+            <PcEnvelopeCard
               v-for="letter in demoLetters"
               :key="letter._id"
-              class="pc-letter-card"
-              :class="'template-' + letter.templateId"
-              @click="goToDetail(letter._id)"
-            >
-              <view class="pc-letter-card-top">
-                <text class="pc-letter-title">{{ letter.title }}</text>
-                <view class="pc-sealed-badges">
-                  <text class="pc-status-tag" :class="letter.status">{{ getStatusText(letter.status) }}</text>
-                </view>
-              </view>
-              <view class="pc-letter-preview">{{ getPreview(letter.content) }}</view>
-              <view class="pc-letter-meta">
-                <text class="pc-letter-date-range">{{ formatDateShort(letter.createdAt) }} → {{ formatDateShort(letter.deliveryTime) }}</text>
-                <text v-if="letter.replies && letter.replies.length > 0" class="pc-reply-badge">{{ letter.replies.length }} 回信</text>
-              </view>
-
-            </view>
+              :letter="letter"
+              :is-opening="showPreviewModal && previewLetter && previewLetter._id === letter._id"
+              @open="onLetterOpen"
+            />
           </view>
         </view>
       </section>
@@ -152,37 +214,12 @@
       <PcFooter></PcFooter>
 
       <!-- 信笺预览弹窗 -->
-      <view class="letter-preview-mask" v-if="showPreviewModal && previewLetter" @click="closePreviewModal">
-        <view class="letter-preview-modal" @click.stop>
-          <view class="preview-modal-header">
-            <text class="preview-modal-download" @click="saveLetterImage">⬇</text>
-            <text class="preview-modal-close" @click="closePreviewModal">✕</text>
-          </view>
-          <view class="preview-modal-body">
-            <view class="preview-letter-paper" ref="letterPaper" :class="'paper-' + (previewLetter.templateId || 'classic')">
-              <view class="preview-recipient">
-                <text class="preview-recipient-label">致</text>
-                <text class="preview-recipient-name">{{ getRecipientName(previewLetter) }}</text>
-                <text>：</text>
-              </view>
-              <view class="preview-content">
-                <rich-text v-if="previewLetter.content" :nodes="previewLetter.content"></rich-text>
-                <text v-else class="preview-empty">（信笺内容为空）</text>
-              </view>
-              <view class="preview-signature">
-                <view class="preview-signature-row">
-                  <view v-if="previewLetter.seal && previewLetter.seal !== 'none'" class="preview-seal-overlay" :class="'seal-color-' + previewLetter.seal">
-                    <text class="preview-seal-icon">{{ getSealIcon(previewLetter.seal) }}</text>
-                  </view>
-                  <view class="preview-signature-name">{{ getSenderName(previewLetter) }}</view>
-                </view>
-                <view class="preview-signature-date">写于 {{ formatDateShort(previewLetter.createdAt) }}<text v-if="previewLetter.location"> · {{ previewLetter.location }}</text></view>
-                <view class="preview-signature-sendto">寄往 {{ formatDateShort(previewLetter.deliveryTime) }}</view>
-              </view>
-            </view>
-          </view>
-        </view>
-      </view>
+      <PcLetterPreview 
+        :visible="showPreviewModal" 
+        :letter="previewLetter" 
+        :sender-name="getSenderName()"
+        @close="closePreviewModal" 
+      />
     </view>
   </view>
 </template>
@@ -193,12 +230,16 @@ import { formatDateShort, getCountdown, getStatusText } from '@/utils/util.js'
 import PcNav from '@/components/PcNav.vue'
 import PcFooter from '@/components/PcFooter.vue'
 import DynamicBackground from '@/components/DynamicBackground.vue'
+import PcEnvelopeCard from '@/components/PcEnvelopeCard.vue'
+import PcLetterPreview from '@/components/PcLetterPreview.vue'
 
 export default {
   components: {
     PcNav,
     PcFooter,
-    DynamicBackground
+    DynamicBackground,
+    PcEnvelopeCard,
+    PcLetterPreview
   },
   data() {
     return {
@@ -218,9 +259,9 @@ export default {
       return this.letters.filter(l => l._id && l._id.startsWith('mock_'))
     }
   },
-  onShow() {
+  async onShow() {
     this.loadUserStatus()
-    this.refreshLetters()
+    await this.refreshLetters()
   },
   mounted() {
     this.loadTheme()
@@ -239,8 +280,8 @@ export default {
       const user = loadUser()
       this.isAdmin = user.isAdmin || false
     },
-    refreshLetters() {
-      this.letters = loadLetters()
+    async refreshLetters() {
+      this.letters = await loadLetters()
       this.calculateStats()
     },
     calculateStats() {
@@ -262,10 +303,15 @@ export default {
       } catch (e) {}
     },
     formatDateShort,
+    formatDateCompact(dateStr) {
+      if (!dateStr) return ''
+      const d = new Date(dateStr)
+      return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
+    },
     getStatusText,
     getTimeInfo(letter) {
       if (letter.status === 'sealed') {
-        return '还有' + getCountdown(letter.deliveryTime).replace('还有 ', '') + '解锁'
+        return '还有' + getCountdown(letter.deliveryTime).replace('还有 ', '') + '送达'
       } else if (letter.openedAt) {
         return '拆封于' + formatDateShort(letter.openedAt)
       } else {
@@ -274,7 +320,22 @@ export default {
     },
     getPreview(content) {
       if (!content) return ''
-      return content.substring(0, 60) + '...'
+      const text = content.replace(/<[^>]+>/g, '')
+      return text.substring(0, 80) + (text.length > 80 ? '...' : '')
+    },
+    getSealIcon(sealId) {
+      const map = {
+        none: '',
+        time: '⏳',
+        wax: '🔥',
+        heart: '💗',
+        flower: '🌸',
+        star: '⭐',
+        butterfly: '🦋',
+        feather: '🪶',
+        leaf: '🍂'
+      }
+      return map[sealId] || ''
     },
     goToDetail(id) {
       const letter = this.letters.find(l => l._id === id)
@@ -282,6 +343,10 @@ export default {
         this.previewLetter = letter
         this.showPreviewModal = true
       }
+    },
+    onLetterOpen(letter) {
+      this.previewLetter = letter
+      this.showPreviewModal = true
     },
     closePreviewModal() {
       this.showPreviewModal = false
@@ -297,78 +362,9 @@ export default {
       }
       return '未来的自己'
     },
-    getSenderName(letter) {
-      if (letter.sender && letter.sender.name) return letter.sender.name
-      if (letter.senderName) return letter.senderName
+    getSenderName() {
       const user = loadUser()
-    },
-    getSealIcon(sealId) {
-      const map = {
-        time: '⏳',
-        wax: '🔥',
-        heart: '💝',
-        flower: '🌸',
-        star: '⭐',
-        butterfly: '🦋',
-        feather: '🪶',
-        leaf: '🍂'
-      }
-      return map[sealId] || ''
-    },
-    async saveLetterImage() {
-      try {
-        uni.showLoading({ title: '生成中...' })
-        const html2canvas = await this.loadHtml2canvas()
-        const el = this.$refs.letterPaper
-        const element = (el && el.$el) || el || document.querySelector('.letter-preview-modal .preview-letter-paper')
-        if (!element || !(element instanceof HTMLElement)) {
-          uni.hideLoading()
-          uni.showToast({ title: '元素未找到', icon: 'none' })
-          return
-        }
-        const canvas = await html2canvas(element, {
-          backgroundColor: null,
-          scale: 2,
-          useCORS: true,
-          logging: false
-        })
-        const dataUrl = canvas.toDataURL('image/png')
-        const link = document.createElement('a')
-        link.download = `时光信笺_${new Date().getTime()}.png`
-        link.href = dataUrl
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-        uni.hideLoading()
-        uni.showToast({ title: '保存成功', icon: 'success' })
-      } catch (e) {
-        uni.hideLoading()
-        uni.showToast({ title: '保存失败：' + (e.message || ''), icon: 'none', duration: 3000 })
-        console.error('saveLetterImage error:', e)
-      }
-    },
-    loadHtml2canvas() {
-      if (window.html2canvas) return Promise.resolve(window.html2canvas)
-      return new Promise((resolve, reject) => {
-        const script = document.createElement('script')
-        const cdnList = [
-          'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
-          'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'
-        ]
-        let index = 0
-        const tryLoad = () => {
-          if (index >= cdnList.length) {
-            uni.showToast({ title: '截图库加载失败，请检查网络', icon: 'none' })
-            reject(new Error('html2canvas load failed'))
-            return
-          }
-          script.src = cdnList[index]
-          script.onload = () => { resolve(window.html2canvas) }
-          script.onerror = () => { index++; tryLoad() }
-          document.head.appendChild(script)
-        }
-        tryLoad()
-      })
+      return user?.nickname || '时光旅人'
     },
     goToCreate() {
       const user = loadUser()
@@ -439,7 +435,7 @@ export default {
   /* Hero */
   .pc-hero {
     position: relative;
-    padding: 5rem 0 4rem;
+    padding: 3rem 0 2rem;
     text-align: center;
     overflow: hidden;
     display: flex;
@@ -487,12 +483,6 @@ export default {
     position: relative;
     z-index: 1;
     padding: 3rem 2.5rem;
-    background: rgba(255, 255, 255, 0.55);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border-radius: 28px;
-    border: 1px solid rgba(255, 255, 255, 0.5);
-    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.1);
   }
 
   .pc-badge {
@@ -726,20 +716,15 @@ export default {
 
   /* Section通用 */
   .pc-section {
+    position: relative;
     padding: 4rem 0;
   }
 
   .pc-section-header {
     margin-bottom: 2rem;
-    padding: 1.5rem 2rem;
-    background: rgba(255, 255, 255, 0.65);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.4);
+    padding: 1.5rem 0;
     display: inline-block;
     max-width: 800px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
   }
 
   .pc-section-label {
@@ -781,17 +766,101 @@ export default {
   }
 
   .pc-feature-card {
-    background: rgba(255, 255, 255, 0.85);
+    position: relative;
+    overflow: hidden;
+    background:
+      linear-gradient(160deg,
+        rgba(255, 252, 245, 0.97) 0%,
+        rgba(255, 247, 235, 0.95) 50%,
+        rgba(252, 240, 222, 0.97) 100%);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(232, 213, 191, 0.5);
-    border-radius: 16px;
-    padding: 1.8rem;
-    transition: all 0.3s ease;
+    border: 1px solid rgba(212, 165, 116, 0.28);
+    border-radius: 14px;
+    padding: 1.8rem 1.6rem 1.6rem 1.9rem;
+    transition: all 0.35s ease;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.9) inset,
+      0 2px 6px rgba(139, 94, 52, 0.05),
+      0 8px 22px rgba(139, 94, 52, 0.06);
+  }
+
+  /* 卡片通用装饰层 */
+  .pc-card-deco {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  /* 信纸横线纹（仅在描述文字区） */
+  .pc-feature-card::before,
+  .pc-step::before {
+    content: "";
+    position: absolute;
+    left: 1.6rem;
+    right: 1rem;
+    bottom: 1.2rem;
+    height: 38%;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 22px,
+      rgba(196, 154, 108, 0.18) 22px,
+      rgba(196, 154, 108, 0.18) 23px
+    );
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  /* 左侧信纸装订线 */
+  .pc-card-spine {
+    position: absolute;
+    left: 1.1rem;
+    top: 0.9rem;
+    bottom: 0.9rem;
+    width: 1px;
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(196, 86, 74, 0.45) 18%,
+      rgba(196, 86, 74, 0.45) 82%,
+      transparent 100%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* 右上角信笺装饰 */
+  .pc-card-corner {
+    position: absolute;
+    top: 0.7rem;
+    right: 0.7rem;
+    width: 54px;
+    height: 54px;
+    color: #B8552A;
+    opacity: 0.32;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* 让卡片内部内容在装饰层之上 */
+  .pc-feature-card > .pc-feature-icon,
+  .pc-feature-card > h3,
+  .pc-feature-card > p,
+  .pc-step > .pc-step-num,
+  .pc-step > h4,
+  .pc-step > p {
+    position: relative;
+    z-index: 2;
   }
 
   .pc-feature-card:hover {
-    box-shadow: 0 8px 40px rgba(45, 27, 14, 0.08);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.9) inset,
+      0 6px 14px rgba(139, 94, 52, 0.08),
+      0 14px 32px rgba(212, 118, 60, 0.14);
     transform: translateY(-4px);
     border-color: #D4763C;
   }
@@ -799,13 +868,17 @@ export default {
   .pc-feature-icon {
     width: 48px;
     height: 48px;
-    border-radius: 12px;
-    background: rgba(212, 118, 60, 0.1);
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FBEFD9 0%, #F4D8B0 100%);
+    border: 1.5px solid rgba(212, 118, 60, 0.35);
     display: flex;
     align-items: center;
     justify-content: center;
     margin-bottom: 1rem;
     font-size: 1.5rem;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.9) inset,
+      0 2px 4px rgba(139, 94, 52, 0.1);
   }
 
   .pc-feature-card h3 {
@@ -838,31 +911,56 @@ export default {
   }
 
   .pc-step {
+    position: relative;
+    overflow: hidden;
     flex: 1;
     text-align: center;
-    padding: 1.5rem 1rem;
-    background: rgba(255, 250, 243, 0.9);
+    padding: 1.6rem 1rem 1.4rem;
+    background:
+      linear-gradient(170deg,
+        rgba(255, 252, 245, 0.97) 0%,
+        rgba(255, 245, 230, 0.95) 50%,
+        rgba(252, 238, 218, 0.97) 100%);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border-radius: 16px;
-    border: 1px solid rgba(232, 213, 191, 0.5);
+    border-radius: 14px;
+    border: 1px solid rgba(212, 165, 116, 0.28);
     transform: translateZ(0);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.9) inset,
+      0 2px 6px rgba(139, 94, 52, 0.05),
+      0 8px 22px rgba(139, 94, 52, 0.06);
+  }
+
+  /* 步骤卡：横线更窄 */
+  .pc-step::before {
+    height: 28%;
+    bottom: 1rem;
+    opacity: 0.55;
   }
 
   .pc-step-num {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #D4763C 0%, #C4564A 100%);
-    color: white;
-    font-size: 0.85rem;
+    background:
+      radial-gradient(circle at 30% 30%, #E08A4A 0%, #C4564A 70%, #9E3F36 100%);
+    color: #FFF8EE;
+    font-size: 0.9rem;
     font-weight: 700;
     margin-bottom: 0.75rem;
+    border: 1.5px solid #B8552A;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.35) inset,
+      0 -2px 4px rgba(106, 38, 26, 0.35) inset,
+      0 3px 6px rgba(139, 94, 52, 0.25);
+    text-shadow: 0 1px 1px rgba(106, 38, 26, 0.4);
+    letter-spacing: 0.5px;
   }
 
   .pc-step h4 {
@@ -919,153 +1017,26 @@ export default {
     border-color: #D4763C;
   }
 
-  .pc-letter-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 24rpx;
-  }
-
+  /* 信封卡片 */
   .pc-letter-card {
-    background: white;
-    border-radius: 20rpx;
-    padding: 32rpx;
     position: relative;
+    min-height: 160px;
+    background: linear-gradient(180deg, #F5E6D3 0%, #E8D5BC 50%, #F0E2D0 100%);
+    border-radius: 4px;
     overflow: hidden;
+    border: 1px solid #C9B896;
+    box-shadow: 
+      0 4px 12px rgba(139, 94, 52, 0.08),
+      0 1px 3px rgba(139, 94, 52, 0.1);
     cursor: pointer;
-    transition: all 0.3s;
-    box-shadow: 0 4px 24px rgba(45, 27, 14, 0.06);
-    border: 1px solid rgba(45, 27, 14, 0.06);
-    min-height: 200px;
-    display: flex;
-    flex-direction: column;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .pc-letter-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 8px 32px rgba(45, 27, 14, 0.12);
-    border-color: rgba(212, 118, 60, 0.3);
-  }
-
-  .pc-letter-card.template-classic {
-    background: linear-gradient(180deg, #FFFAF3 0%, #FFF3E4 100%);
-    background-image: url("data:image/svg+xml,%3Csvg width='100' height='24' xmlns='http://www.w3.org/2000/svg'%3E%3Cline x1='0' y1='23' x2='100' y2='23' stroke='%23D4A574' stroke-width='0.5' opacity='0.12'/%3E%3C/svg%3E");
-  }
-
-  .pc-letter-card.template-warm {
-    background: linear-gradient(180deg, #FFF7ED 0%, #FFEDD5 100%);
-    background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 20 Q10 12 20 20 T40 20' stroke='%23F59E0B' stroke-width='0.5' fill='none' opacity='0.1'/%3E%3C/svg%3E");
-  }
-
-  .pc-letter-card.template-pink {
-    background: linear-gradient(180deg, #FDF2F8 0%, #FCE7F3 100%);
-    background-image: url("data:image/svg+xml,%3Csvg width='24' height='24' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%23EC4899' opacity='0.1'/%3E%3C/svg%3E");
-  }
-
-  .pc-letter-card.template-ocean {
-    background: linear-gradient(135deg, #E8F4F8 0%, #D0E8F2 100%);
-    background-image: url("data:image/svg+xml,%3Csvg width='60' height='30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 15 Q15 5 30 15 T60 15' stroke='%2306B6D4' stroke-width='0.5' fill='none' opacity='0.12'/%3E%3C/svg%3E");
-  }
-
-  .pc-letter-card.template-green {
-    background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%);
-    background-image: url("data:image/svg+xml,%3Csvg width='30' height='30' xmlns='http://www.w3.org/2000/svg'%3E%3Cellipse cx='15' cy='15' rx='2' ry='5' fill='%2310B981' opacity='0.08' transform='rotate(45 15 15)'/%3E%3C/svg%3E");
-  }
-
-  .pc-letter-card.template-vintage {
-    background: linear-gradient(135deg, #F5E6D3 0%, #E8D5BF 100%);
-    background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 0v40M0 20h40' stroke='%2392400E' stroke-width='0.3' opacity='0.06'/%3E%3C/svg%3E");
-  }
-
-  .pc-letter-card.template-starry {
-    background: linear-gradient(135deg, #5a5a8a 0%, #6a6aaa 100%);
-    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='1' fill='%23FFF' opacity='0.25'/%3E%3Ccircle cx='10' cy='10' r='0.5' fill='%23FFF' opacity='0.2'/%3E%3Ccircle cx='50' cy='50' r='0.5' fill='%23FFF' opacity='0.2'/%3E%3C/svg%3E");
-  }
-
-  .pc-letter-card.template-night {
-    background: linear-gradient(135deg, #505080 0%, #606090 100%);
-    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='50' cy='10' r='3' fill='%23FFE44D' opacity='0.15'/%3E%3Ccircle cx='15' cy='45' r='0.8' fill='%23FFF' opacity='0.2'/%3E%3Ccircle cx='40' cy='50' r='0.6' fill='%23FFF' opacity='0.15'/%3E%3C/svg%3E");
-  }
-
-  .pc-letter-card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 16rpx;
-  }
-
-  .pc-letter-title {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #2D1B0E;
-    flex: 1;
-    margin-right: 12rpx;
-    line-height: 1.4;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .pc-status-tag {
-    font-size: 0.75rem;
-    padding: 4rpx 16rpx;
-    border-radius: 20rpx;
-    font-weight: 500;
-    flex-shrink: 0;
-  }
-
-  .pc-status-tag.sealed {
-    background: rgba(102, 126, 234, 0.1);
-    color: #667EEA;
-  }
-
-  .pc-status-tag.delivered {
-    background: #FFF7E0;
-    color: #D4763C;
-  }
-
-  .pc-letter-meta {
-    font-size: 0.78rem;
-    color: #8B7355;
-    margin-bottom: 8rpx;
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-  }
-
-  .pc-letter-preview {
-    font-size: 0.85rem;
-    color: #6B5E52;
-    line-height: 1.6;
-    flex: 1;
-    margin-bottom: 16rpx;
-    overflow: hidden;
-  }
-
-
-
-  .pc-reply-badge {
-    display: inline-block;
-    padding: 2rpx 12rpx;
-    color: #D4763C;
-    font-size: 0.75rem;
-    font-weight: 500;
-    border-radius: 100px;
-  }
-
-  .pc-sealed-badges {
-    display: flex;
-    align-items: center;
-    gap: 8rpx;
-    flex-shrink: 0;
-  }
-
-  .pc-featured-badge {
-    padding: 4rpx 16rpx;
-    border-radius: 20rpx;
-    font-size: 0.75rem;
-    font-weight: 600;
-    background: linear-gradient(135deg, #F6C445 0%, #E8A820 100%);
-    color: #5C3D00;
+    box-shadow: 
+      0 12px 32px rgba(45, 27, 14, 0.12),
+      0 4px 12px rgba(212, 118, 60, 0.15);
   }
 
   /* 空状态 */
@@ -1104,9 +1075,6 @@ export default {
     .pc-feature-grid {
       grid-template-columns: repeat(2, 1fr);
     }
-    .pc-letter-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
     .pc-stats-grid {
       grid-template-columns: repeat(2, 1fr);
     }
@@ -1114,9 +1082,6 @@ export default {
 
   @media (max-width: 640px) {
     .pc-feature-grid {
-      grid-template-columns: 1fr;
-    }
-    .pc-letter-grid {
       grid-template-columns: 1fr;
     }
     .pc-steps {
@@ -1128,242 +1093,6 @@ export default {
     }
     .pc-nav-links {
       display: none;
-    }
-  }
-
-  /* 信笺预览弹窗 */
-  .letter-preview-mask {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
-    z-index: 200;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    box-sizing: border-box;
-  }
-
-  .letter-preview-modal {
-    background: #FFFAF3;
-    border-radius: 20px;
-    width: 100%;
-    max-width: 640px;
-    max-height: 85vh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-  }
-
-  .preview-modal-header {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    padding: 16px 24px;
-    border-bottom: 1px solid rgba(45, 27, 14, 0.08);
-    flex-shrink: 0;
-  }
-
-  .preview-modal-close {
-    font-size: 1.3rem;
-    color: #8B7355;
-    cursor: pointer;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    transition: all 0.2s;
-  }
-
-  .preview-modal-download {
-    font-size: 1.1rem;
-    color: #8B7355;
-    cursor: pointer;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    transition: all 0.2s;
-    margin-right: 4px;
-  }
-
-  .preview-modal-download:hover {
-    background: rgba(0, 0, 0, 0.06);
-    color: #D4763C;
-  }
-
-  .preview-modal-close:hover {
-    background: rgba(0, 0, 0, 0.06);
-    color: #2D1B0E;
-  }
-
-  .preview-modal-body {
-    overflow-y: auto;
-    padding: 24px;
-    flex: 1;
-    min-height: 0;
-  }
-
-  .preview-letter-paper {
-    padding: 32px 28px;
-    border-radius: 16px;
-    border: 1px solid #e8dfd4;
-    font-size: 16px;
-    line-height: 2;
-    color: #333;
-    background: linear-gradient(180deg, #FFFAF3 0%, #FFF3E4 100%);
-  }
-
-  .preview-letter-paper.paper-warm { background: linear-gradient(180deg, #FFF7ED 0%, #FFEDD5 100%); }
-  .preview-letter-paper.paper-pink { background: linear-gradient(180deg, #FDF2F8 0%, #FCE7F3 100%); }
-  .preview-letter-paper.paper-ocean { background: linear-gradient(135deg, #E8F4F8 0%, #D0E8F2 100%); }
-  .preview-letter-paper.paper-green { background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%); }
-  .preview-letter-paper.paper-vintage { background: linear-gradient(135deg, #F5E6D3 0%, #E8D5BF 100%); }
-  .preview-letter-paper.paper-starry { background: linear-gradient(135deg, #5a5a8a 0%, #6a6aaa 100%); color: #fff; }
-  .preview-letter-paper.paper-night { background: linear-gradient(135deg, #505080 0%, #606090 100%); color: #FFE44D; }
-  .preview-letter-paper.paper-lavender { background: linear-gradient(135deg, #F3E8FF 0%, #E9D5FF 100%); }
-  .preview-letter-paper.paper-sunset { background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%); }
-  .preview-letter-paper.paper-sakura { background: linear-gradient(135deg, #FCE4EC 0%, #F8BBD0 100%); }
-  .preview-letter-paper.paper-autumn { background: linear-gradient(135deg, #FFF8E1 0%, #FFECB3 100%); }
-
-  .preview-letter-paper.paper-starry .preview-recipient,
-  .preview-letter-paper.paper-night .preview-recipient {
-    color: #fff;
-  }
-
-  .preview-letter-paper.paper-starry .preview-recipient-label,
-  .preview-letter-paper.paper-night .preview-recipient-label {
-    color: rgba(255,255,255,0.7);
-  }
-
-  .preview-letter-paper.paper-starry .preview-recipient-name,
-  .preview-letter-paper.paper-night .preview-recipient-name {
-    color: #FFE44D;
-  }
-
-  .preview-letter-paper.paper-starry .preview-signature,
-  .preview-letter-paper.paper-night .preview-signature {
-    border-top-color: rgba(255,255,255,0.3);
-  }
-
-  .preview-letter-paper.paper-starry .preview-signature-name,
-  .preview-letter-paper.paper-night .preview-signature-name {
-    color: #fff;
-  }
-
-  .preview-letter-paper.paper-starry .preview-signature-date,
-  .preview-letter-paper.paper-starry .preview-signature-sendto,
-  .preview-letter-paper.paper-night .preview-signature-date,
-  .preview-letter-paper.paper-night .preview-signature-sendto {
-    color: rgba(255,255,255,0.7);
-  }
-
-  .preview-recipient {
-    font-size: 1rem;
-    margin-bottom: 20px;
-    color: #2D1B0E;
-    font-weight: 500;
-  }
-
-  .preview-recipient-label {
-    color: #8B7355;
-  }
-
-  .preview-recipient-name {
-    font-weight: 600;
-    color: #D4763C;
-    font-size: 1.05rem;
-  }
-
-  .preview-content {
-    min-height: 120px;
-    margin-bottom: 28px;
-    word-break: break-word;
-  }
-
-  .preview-empty {
-    color: #999;
-    font-style: italic;
-  }
-
-  .preview-signature {
-    text-align: right;
-    padding-top: 32rpx;
-    border-top: 1px dashed #e8dfd4;
-  }
-
-  .preview-signature-row {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 10rpx;
-    margin-bottom: 6rpx;
-  }
-
-  .preview-signature-name {
-    font-size: 1rem;
-    font-weight: 600;
-    color: #2D1B0E;
-  }
-
-  .preview-signature-date,
-  .preview-signature-sendto {
-    font-size: 0.85rem;
-    color: #8B7355;
-    margin-top: 4rpx;
-  }
-
-  .preview-seal-overlay {
-    flex-shrink: 0;
-    width: 113rpx;
-    height: 113rpx;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 3rpx solid;
-    transform: rotate(-12deg);
-    opacity: 0.65;
-    pointer-events: none;
-  }
-
-  .preview-seal-icon {
-    font-size: 56rpx;
-    line-height: 1;
-  }
-
-  .preview-seal-overlay.seal-color-time   { border-color: #C97B56; color: #C97B56; }
-  .preview-seal-overlay.seal-color-wax    { border-color: #D4352B; color: #D4352B; }
-  .preview-seal-overlay.seal-color-heart  { border-color: #E8577C; color: #E8577C; }
-  .preview-seal-overlay.seal-color-flower { border-color: #D4763C; color: #D4763C; }
-  .preview-seal-overlay.seal-color-star   { border-color: #8B7355; color: #8B7355; }
-  .preview-seal-overlay.seal-color-butterfly { border-color: #9B59B6; color: #9B59B6; }
-  .preview-seal-overlay.seal-color-feather { border-color: #5DADE2; color: #5DADE2; }
-  .preview-seal-overlay.seal-color-leaf   { border-color: #7D8B4A; color: #7D8B4A; }
-
-  .preview-letter-paper.paper-starry .preview-seal-overlay,
-  .preview-letter-paper.paper-night .preview-seal-overlay {
-    opacity: 0.5;
-  }
-
-  @media (max-width: 768px) {
-    .letter-preview-mask {
-      padding: 0;
-      align-items: flex-end;
-    }
-
-    .letter-preview-modal {
-      max-width: 100%;
-      max-height: 90vh;
-      border-radius: 20px 20px 0 0;
     }
   }
 }

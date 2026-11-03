@@ -12,104 +12,44 @@
     </view>
 
     <view class="detail-content" v-if="letter">
-      <view v-if="letter.status === 'sealed'" class="detail-sealed">
-        <view class="sealed-header">
-          <text class="sealed-icon">🔒</text>
-          <text class="sealed-title">{{ letter.title }}</text>
-          <text class="sealed-status">封印中</text>
+      <view class="detail-content">
+        <view class="content-header">
+          <text class="content-title">{{ letter.title }}</text>
+          <view class="status-tag" :class="getStatusClass()">{{ getStatusText() }}</view>
         </view>
-        <view class="detail-envelope">
-          <view class="detail-envelope-body"></view>
-          <view class="detail-envelope-flap"></view>
-          <view class="detail-wax">
-            <view class="wax-circle-small"></view>
-            <text class="wax-text-small">时光</text>
-          </view>
-        </view>
-        <view class="countdown-card">
-          <view class="countdown-label">距离解锁还有</view>
-          <view class="countdown-value">{{ countdown }}</view>
-          <view class="countdown-target">解锁日期：{{ formatDate(letter.deliveryTime) }}</view>
-        </view>
-        <!-- 公开信笺：直接显示内容 -->
-        <view class="opened-paper" v-if="letter.isPublic" :class="['paper-' + letter.templateId, isDarkTemplate ? 'dark-paper' : '']">
-          <view class="paper-content">{{ letter.content }}</view>
-        </view>
-        <view class="detail-info">
-          <view class="info-row">
-            <text class="info-label">创建时间</text>
-            <text class="info-value">{{ formatDate(letter.createdAt) }}</text>
-          </view>
-        </view>
-        <view class="action-bar" v-if="isOwner">
-          <view
-            class="action-btn public-toggle"
-            :class="{ active: letter.isPublic }"
-            @tap="togglePublic"
-          >{{ letter.isPublic ? '公开' : '私密' }}</view>
-          <view class="action-btn delete" @tap="deleteLetter">删除</view>
-        </view>
-      </view>
 
-      <view v-else-if="letter.status === 'delivered' && !letter.openedAt" class="detail-delivered">
-        <view class="delivered-header">
-          <text class="delivered-title">{{ letter.title }}</text>
-          <view class="status-tag delivered">已送达</view>
-        </view>
-        <view class="unseal-envelope" @tap="triggerUnseal" v-if="isOwner">
-          <view class="unseal-hint">
-            <text class="unseal-hint-icon">👇</text>
-            <text class="unseal-hint-text">点击信封拆封</text>
-          </view>
-          <view class="detail-envelope-body"></view>
-          <view class="detail-envelope-flap"></view>
-          <view class="detail-wax">
-            <view class="wax-circle-small"></view>
-            <text class="wax-text-small">时光</text>
-          </view>
-        </view>
-        <!-- 公开信笺：直接显示内容 -->
-        <view class="opened-paper" v-if="!isOwner || letter.isPublic" :class="['paper-' + letter.templateId, isDarkTemplate ? 'dark-paper' : '']">
-          <view class="paper-content">{{ letter.content }}</view>
-        </view>
-        <view class="detail-info">
-          <view class="info-row">
-            <text class="info-label">创建时间</text>
-            <text class="info-value">{{ formatDate(letter.createdAt) }}</text>
-          </view>
-          <view class="info-row">
-            <text class="info-label">解锁时间</text>
-            <text class="info-value">{{ formatDate(letter.deliveryTime) }}</text>
-          </view>
-        </view>
-        <view class="action-bar" v-if="isOwner">
-          <view
-            class="action-btn public-toggle"
-            :class="{ active: letter.isPublic }"
-            @tap="togglePublic"
-          >{{ letter.isPublic ? '公开' : '私密' }}</view>
-          <view class="action-btn delete" @tap="deleteLetter">删除</view>
-        </view>
-      </view>
-
-      <view v-else class="detail-opened">
-        <view class="opened-header">
-          <text class="opened-title">{{ letter.title }}</text>
-          <view class="status-tag delivered">已送达</view>
-        </view>
+        <!-- 信笺内容 -->
         <view class="opened-paper" :class="['paper-' + letter.templateId, isDarkTemplate ? 'dark-paper' : '']">
-          <view class="paper-content">{{ letter.content }}</view>
+          <view class="letter-title-area">
+            <text class="letter-title">{{ letter.title }}</text>
+          </view>
+          <view class="letter-content-area">
+            <view class="letter-greeting">
+              <text class="greeting-label">致</text>
+              <text class="greeting-name">{{ getRecipientName() }}</text>
+              <text class="greeting-colon">：</text>
+            </view>
+            <view class="letter-body">
+              <rich-text :nodes="letter.content"></rich-text>
+            </view>
+          </view>
+          <view class="letter-signature">
+            <view class="signature-name">{{ getSenderName() }}</view>
+            <view class="signature-date">写于 {{ formatDate(letter.createdAt) }}</view>
+            <view class="signature-delivery">寄往 {{ formatDate(letter.deliveryTime) }}</view>
+          </view>
         </view>
+
         <view class="detail-info">
           <view class="info-row">
             <text class="info-label">创建时间</text>
             <text class="info-value">{{ formatDate(letter.createdAt) }}</text>
           </view>
           <view class="info-row">
-            <text class="info-label">解锁时间</text>
+            <text class="info-label">投递时间</text>
             <text class="info-value">{{ formatDate(letter.deliveryTime) }}</text>
           </view>
-          <view class="info-row">
+          <view class="info-row" v-if="letter.openedAt">
             <text class="info-label">拆封时间</text>
             <text class="info-value">{{ formatDate(letter.openedAt) }}</text>
           </view>
@@ -171,7 +111,7 @@
 </template>
 
 <script>
-import { loadLetters, saveLetters } from '@/utils/storage.js'
+import { loadLetters, updateLetter, deleteLetter, openLetter } from '@/utils/storage.js'
 import { formatDate, formatDateShort, getCountdown, getStatusText } from '@/utils/util.js'
 import PcNav from '@/components/PcNav.vue'
 import PcFooter from '@/components/PcFooter.vue'
@@ -226,9 +166,9 @@ export default {
       }
     }
   },
-  onLoad(options) {
+  async onLoad(options) {
     this.letterId = options.id
-    this.loadLetter()
+    await this.loadLetter()
     this.startCountdown()
   },
   onUnload() {
@@ -236,8 +176,8 @@ export default {
       clearInterval(this.countdownTimer)
     }
   },
-  onShow() {
-    this.loadLetter()
+  async onShow() {
+    await this.loadLetter()
   },
   methods: {
     loadTheme() {
@@ -248,16 +188,16 @@ export default {
         }
       } catch (e) {}
     },
-    loadLetter() {
-      const letters = loadLetters()
+    async loadLetter() {
+      const letters = await loadLetters()
       const letter = letters.find(l => l._id === this.letterId)
       if (letter) {
         if (letter.status === 'sealed' && new Date(letter.deliveryTime) <= new Date()) {
-          letter.status = 'delivered'
-          const idx = letters.findIndex(l => l._id === this.letterId)
-          if (idx !== -1) {
-            letters[idx] = letter
-            saveLetters(letters)
+          try {
+            const opened = await openLetter(letter._id)
+            letter = opened || letter
+          } catch (e) {
+            // 邮箱未填等被服务端拦截：保持 sealed，不自动拆封，等待用户去补充邮箱
           }
         }
         this.letter = letter
@@ -277,7 +217,47 @@ export default {
     formatDate,
     formatDateShort,
     getStatusText,
-    togglePublic() {
+    getRecipientName() {
+      if (!this.letter) return ''
+      const letter = this.letter
+      if (letter.recipient && letter.recipient.nickname) {
+        return letter.recipient.nickname
+      }
+      if (letter.recipient && letter.recipient.type) {
+        const typeMap = {
+          future: '未来的自己',
+          past: '过去的自己',
+          self: '自己',
+          friend: '朋友',
+          family: '家人',
+          lover: '爱人',
+          stranger: '陌生人'
+        }
+        return typeMap[letter.recipient.type] || '未知'
+      }
+      return '未知'
+    },
+    getSenderName() {
+      if (!this.letter) return ''
+      const letter = this.letter
+      if (letter.sender && letter.sender.name) return letter.sender.name
+      if (letter.senderName) return letter.senderName
+      return '时光旅人'
+    },
+    getStatusClass() {
+      if (!this.letter) return ''
+      return this.letter.status
+    },
+    getStatusText() {
+      if (!this.letter) return ''
+      const statusMap = {
+        sealed: '投递中',
+        delivered: '已送达',
+        opened: '已拆封'
+      }
+      return statusMap[this.letter.status] || '未知'
+    },
+    async togglePublic() {
       if (!this.letter) return
       if (this.letter.isFeatured && this.letter.isPublic) {
         uni.showToast({
@@ -287,39 +267,34 @@ export default {
         })
         return
       }
-      const letters = loadLetters()
-      const idx = letters.findIndex(l => l._id === this.letterId)
-      if (idx !== -1) {
-        letters[idx].isPublic = !letters[idx].isPublic
-        saveLetters(letters)
-        this.letter.isPublic = letters[idx].isPublic
-        uni.showToast({
-          title: this.letter.isPublic ? '已设为公开' : '已设为私密',
-          icon: 'none'
-        })
-      }
+      const newPublic = !this.letter.isPublic
+      await updateLetter(this.letterId, { isPublic: newPublic })
+      this.letter.isPublic = newPublic
+      uni.showToast({
+        title: newPublic ? '已设为公开' : '已设为私密',
+        icon: 'none'
+      })
     },
-    triggerUnseal() {
-      const letters = loadLetters()
-      const idx = letters.findIndex(l => l._id === this.letterId)
-      if (idx !== -1) {
-        letters[idx].openedAt = new Date().toISOString()
-        saveLetters(letters)
+    async triggerUnseal() {
+      try {
+        const opened = await openLetter(this.letterId)
+        this.letter = opened || this.letter
         uni.showToast({
           title: '拆封成功',
           icon: 'success'
         })
         this.loadLetter()
+      } catch (e) {
+        uni.showToast({ title: (e && e.message) || '拆封失败，请重试', icon: 'none' })
       }
     },
-    deleteLetter() {
+    async deleteLetter() {
       uni.showModal({
         title: '确认删除',
         content: '确定要删除这封信笺吗？',
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            const letters = loadLetters().filter(l => l._id !== this.letterId)
-            saveLetters(letters)
+            await deleteLetter(this.letterId)
             uni.showToast({
               title: '已删除',
               icon: 'success'
@@ -754,11 +729,21 @@ export default {
     box-sizing: border-box;
   }
 
-  .countdown-card,
-  .detail-info,
-  .opened-paper {
+  .detail-info {
     border-radius: 16px;
     box-shadow: 0 8px 32px rgba(45, 27, 14, 0.08);
+  }
+
+  .opened-paper {
+    position: relative;
+    width: 780rpx;
+    height: 500rpx;
+    border-radius: 8rpx;
+    overflow: hidden;
+    box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.2);
+    background: #FDF5E6;
+    border: 1px solid #E8DFD4;
+    margin: 0 auto;
   }
 
   .action-btn {
@@ -808,5 +793,123 @@ export default {
   overflow: hidden;
   flex: 1 1 auto;
   min-height: 0;
+}
+
+/* 内容头部 */
+.content-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+
+.content-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #2D1B0E;
+}
+
+/* 信笺标题区域 */
+.letter-title-area {
+  position: absolute;
+  top: 6%;
+  left: 8%;
+  z-index: 1;
+}
+
+.letter-title {
+  font-size: 28rpx;
+  color: #3D2E1F;
+  font-weight: 600;
+  font-family: 'STKaiti', 'Kaiti SC', serif;
+  letter-spacing: 2rpx;
+}
+
+/* 信笺内容区域 */
+.letter-content-area {
+  position: absolute;
+  top: 15%;
+  left: 8%;
+  right: 25%;
+  bottom: 20%;
+  z-index: 1;
+  overflow-y: auto;
+}
+
+.letter-greeting {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 20rpx;
+}
+
+.greeting-label {
+  font-size: 28rpx;
+  color: #3D2E1F;
+  font-family: 'STKaiti', 'Kaiti SC', serif;
+  margin-right: 8rpx;
+}
+
+.greeting-name {
+  font-size: 28rpx;
+  color: #3D2E1F;
+  font-weight: 600;
+  font-family: 'STKaiti', 'Kaiti SC', serif;
+  letter-spacing: 2rpx;
+}
+
+.greeting-colon {
+  font-size: 28rpx;
+  color: #3D2E1F;
+  font-family: 'STKaiti', 'Kaiti SC', serif;
+}
+
+.letter-body {
+  font-size: 24rpx;
+  color: #3D2E1F;
+  line-height: 1.8;
+  font-family: 'STKaiti', 'Kaiti SC', serif;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* 信笺签名区域 */
+.letter-signature {
+  position: absolute;
+  bottom: 8%;
+  right: 10%;
+  z-index: 1;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.signature-name {
+  font-size: 26rpx;
+  color: #3D2E1F;
+  font-weight: 600;
+  font-family: 'STKaiti', 'Kaiti SC', serif;
+}
+
+.signature-date,
+.signature-delivery {
+  font-size: 20rpx;
+  color: #8B7355;
+  font-family: 'STKaiti', 'Kaiti SC', serif;
+}
+
+/* 深色模板样式 */
+.dark-paper .letter-title,
+.dark-paper .greeting-label,
+.dark-paper .greeting-name,
+.dark-paper .greeting-colon,
+.dark-paper .letter-body,
+.dark-paper .signature-name {
+  color: #E0E0E0;
+}
+
+.dark-paper .signature-date,
+.dark-paper .signature-delivery {
+  color: #A0A0A0;
 }
 </style>

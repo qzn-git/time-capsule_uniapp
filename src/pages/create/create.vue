@@ -170,7 +170,7 @@
       </view>
 
       <view class="form-section" v-if="mode === 'create' || mode === 'edit'">
-        <view class="form-label">解锁日期</view>
+        <view class="form-label">送达时间</view>
         <view class="date-selector">
           <view class="date-date-row">
             <picker mode="selector" :range="yearOptions" @change="onYearChange">
@@ -212,7 +212,7 @@
             <text class="date-unit">分</text>
           </view>
         </view>
-        <view class="date-hint">信件将在所选日期自动解锁</view>
+        <view class="date-hint">信件将在所选时间自动送达</view>
         <view class="date-quick">
           <view class="date-quick-btn" v-for="days in quickDates" :key="days.value" @tap="setQuickDate(days.value)">
             {{ days.label }}
@@ -417,7 +417,7 @@
 </template>
 
 <script>
-import { loadLetters, saveLetters, loadUser, addDraft, updateDraft, getDraftById, deleteDraft } from '@/utils/storage.js'
+import { loadLetters, loadUser, addDraft, updateDraft, getDraftById, deleteDraft, createLetter, updateLetter } from '@/utils/storage.js'
 import { generateId, getDaysInMonth } from '@/utils/util.js'
 import { polishWithDelay, getStyleList } from '@/utils/ai-polish.js'
 
@@ -551,7 +551,7 @@ export default {
     sealButtonText() {
       if (this.mode === 'edit') return '保存修改'
       if (this.mode === 'reply') return '发送回信'
-      return '封印信笺'
+      return '投递信笺'
     },
     currentStyleName() {
       const style = this.styleList.find(s => s.key === this.selectedPolishStyle)
@@ -607,6 +607,7 @@ export default {
   },
   onLoad(options) {
     if (this.checkAdminRedirect()) return
+    if (this.checkEmailGate()) return
     this.styleList = getStyleList()
     if (options.mode === 'edit' && options.id) {
       this.mode = 'edit'
@@ -634,6 +635,23 @@ export default {
       }
       return false
     },
+    // 邮箱是首发信笺的重要凭证：已登录但未补充邮箱时，先去补充邮箱
+    checkEmailGate() {
+      const user = loadUser()
+      if (user.hasLogin && !user.email) {
+        uni.showModal({
+          title: '请先补充邮箱',
+          content: '邮箱是首发信笺的重要凭证，请先在「我的」页补充邮箱后再写信',
+          confirmText: '去补充',
+          showCancel: false,
+          success: () => {
+            uni.redirectTo({ url: '/pages/mine/mine' })
+          }
+        })
+        return true
+      }
+      return false
+    },
     onTitleTap() {
       this.titleInputFocus = true
     },
@@ -648,8 +666,8 @@ export default {
       this.selectedHour = today.getHours()
       this.selectedMinute = today.getMinutes()
     },
-    loadLetterForEdit(id) {
-      const letters = loadLetters()
+    async loadLetterForEdit(id) {
+      const letters = await loadLetters()
       const letter = letters.find(l => l._id === id)
       if (letter) {
         this.selectedTemplate = letter.templateId || 'classic'
@@ -718,8 +736,8 @@ export default {
     clearProvince() {
       this.selectedProvince = ''
     },
-    loadDraftForEdit(draftId) {
-      const draft = getDraftById(draftId)
+    async loadDraftForEdit(draftId) {
+      const draft = await getDraftById(draftId)
       if (draft) {
         this.letterTitle = draft.title || ''
         this.letterContent = draft.content || ''
@@ -744,7 +762,7 @@ export default {
         }
       }
     },
-    saveDraft() {
+    async saveDraft() {
       const draftData = {
         title: this.letterTitle,
         content: this.letterContent,
@@ -768,9 +786,9 @@ export default {
       }
       if (this.draftId) {
         draftData._id = this.draftId
-        updateDraft(draftData)
+        await updateDraft(draftData)
       } else {
-        const draft = addDraft(draftData)
+        const draft = await addDraft(draftData)
         this.draftId = draft._id
       }
       uni.showToast({ title: '草稿已保存', icon: 'success' })
@@ -793,10 +811,10 @@ export default {
       this.contactValue = ''
     },
     onEditorReady() {
-      uni.createSelectorQuery().select('#editor').context((res) => {
+      uni.createSelectorQuery().select('#editor').context(async (res) => {
         this.editorCtx = res.context
         if (this.mode === 'edit' && this.editId) {
-          const letters = loadLetters()
+          const letters = await loadLetters()
           const letter = letters.find(l => l._id === this.editId)
           if (letter && letter.content) {
             this.editorCtx.setContents({
@@ -965,10 +983,11 @@ export default {
         this.saveLetter()
       }, 3300)
     },
-    saveLetter() {
-      const letters = loadLetters()
+    async saveLetter() {
+      const letters = await loadLetters()
       const title = this.letterTitle.trim()
       const content = this.letterContent.trim()
+      try {
       let deliveryTime = ''
 
       if (this.mode !== 'reply') {
@@ -986,12 +1005,12 @@ export default {
           content: content,
           createdAt: new Date().toISOString()
         }
-        const idx = letters.findIndex(l => l._id === this.replyTo)
-        if (idx !== -1) {
-          if (!letters[idx].replies) letters[idx].replies = []
-          letters[idx].replies.push(reply)
+        const target = letters.find(l => l._id === this.replyTo)
+        if (target) {
+          if (!target.replies) target.replies = []
+          target.replies.push(reply)
+          await updateLetter(this.replyTo, target)
         }
-        saveLetters(letters)
         uni.showToast({
           title: '回信已发送',
           icon: 'success'
@@ -1003,26 +1022,26 @@ export default {
       }
 
       if (this.mode === 'edit') {
-        const idx = letters.findIndex(l => l._id === this.editId)
-        if (idx !== -1) {
-          letters[idx].title = title
-          letters[idx].content = content
-          letters[idx].templateId = this.selectedTemplate
-          if (deliveryTime) letters[idx].deliveryTime = deliveryTime
-          letters[idx].recipient = {
+        const target = letters.find(l => l._id === this.editId)
+        if (target) {
+          target.title = title
+          target.content = content
+          target.templateId = this.selectedTemplate
+          if (deliveryTime) target.deliveryTime = deliveryTime
+          target.recipient = {
             type: this.selectedRecipient,
             contactType: this.contactType,
             contactValue: this.contactValue.trim(),
             nickname: this.recipientNickname.trim()
           }
-          letters[idx].lineStyle = this.selectedLine
-          letters[idx].isPublic = this.isPublic
-          letters[idx].location = this.selectedProvince || ''
+          target.lineStyle = this.selectedLine
+          target.isPublic = this.isPublic
+          target.location = this.selectedProvince || ''
           const user = loadUser()
-          letters[idx].senderName = (user && user.nickName) || '时光旅人'
-          letters[idx].userId = (user && user._id) || ''
+          target.senderName = (user && user.nickName) || '时光旅人'
+          target.userId = (user && user._id) || ''
+          await updateLetter(this.editId, target)
         }
-        saveLetters(letters)
         uni.showToast({
           title: '修改已保存',
           icon: 'success'
@@ -1042,7 +1061,6 @@ export default {
 
       const user = loadUser()
       const newLetter = {
-        _id: generateId(),
         title: title || '未命名信笺',
         content: content,
         deliveryTime: deliveryTime,
@@ -1058,9 +1076,8 @@ export default {
         recipient: recipientInfo,
         replies: []
       }
-      letters.unshift(newLetter)
-      saveLetters(letters)
-      if (this.draftId) { deleteDraft(this.draftId) }
+      await createLetter(newLetter)
+      if (this.draftId) { await deleteDraft(this.draftId) }
       uni.showToast({
         title: '信笺已封印！',
         icon: 'success'
@@ -1070,6 +1087,9 @@ export default {
           url: '/pages/mine/mine'
         })
       }, 500)
+      } catch (e) {
+        uni.showToast({ title: (e && e.message) || '操作失败，请重试', icon: 'none' })
+      }
     },
     goBack() {
       uni.navigateBack()

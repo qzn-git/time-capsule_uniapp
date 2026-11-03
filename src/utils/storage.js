@@ -1,13 +1,32 @@
+// ============================================================
+// storage.js — 数据访问层（异步云接入壳）
+//
+// 迁移说明（Phase 2）：
+//  - 所有「表数据」函数（信笺/用户/草稿）现在都是 async，
+//    内部统一走 cloud.js（DEV_USE_MOCK=true 时路由到本地 mockBackend，
+//    保证页面不连云端也能跑通）。页面调用点加 await 即可。
+//  - 废除 saveLetters(arr)/saveUsers(arr)/saveDrafts(arr) 这类「整列读写」
+//    （并发覆盖炸弹），改为单文档 CRUD（createLetter/updateLetter/...）。
+//  - 删除 checkAdmin/verifyAdmin/ADMIN_PASSWORD（前端不可信的假鉴权）。
+//  - loadUser()/saveUser() 是「当前登录用户」的本地会话对象（单条，非表数据，
+//    无并发覆盖风险），保持【同步】，由页面直接读。Phase 4 登录重写后
+//    真实资料来自 user store，这里仅作会话兜底。
+// ============================================================
+
+import { callFunction, __tcDebug } from './cloud.js'
+
+// 仅当前用户 session 仍用本地存储（其余表数据走云端）
 const STORAGE_KEYS = {
-  LETTERS: 'time_capsule_letters',
-  USER: 'time_capsule_user',
-  DRAFTS: 'time_capsule_drafts',
-  USERS: 'time_capsule_users'
+  USER: 'time_capsule_user'
 }
 
+// ============================================================
+// 演示种子数据（mockBackend 与部分管理页仍引用）
+// ============================================================
 export const MOCK_LETTERS = [
   {
     _id: 'mock_1',
+    userId: 'user_demo',
     title: '给三年后的自己',
     content: '现在的你正在为一个叫"时光信笺"的项目熬夜写代码，窗外的星星很亮，电脑屏幕映照着你疲惫却坚定的脸庞。不知道三年后的你是否还在做这件事，是否已经把它变成了一个真实的产品，被很多人使用和喜爱。不管怎样，此刻的你很充实，也很幸福。希望三年后的你，依然保持着这份对生活的热诚，眼里依然有光。',
     deliveryTime: '2029-07-14T08:00:00Z',
@@ -20,6 +39,7 @@ export const MOCK_LETTERS = [
   },
   {
     _id: 'mock_4',
+    userId: 'user_demo',
     title: '结婚十周年快乐',
     content: '亲爱的，今晚在婚礼上你哭得像个孩子，我笑着帮你擦眼泪，心里却也酸酸的。十年后的今天，希望我们还是现在这个样子——吵吵闹闹却又离不开彼此。那时候我们的孩子应该已经上小学了吧，希望我们依然能抽出时间单独旅行，重温恋爱时的美好。',
     recipient: { type: 'lover' },
@@ -33,6 +53,7 @@ export const MOCK_LETTERS = [
   },
   {
     _id: 'mock_2',
+    userId: 'user_demo',
     title: '写给宝宝的三岁生日',
     content: '亲爱的宝贝，写这封信的时候你刚刚来到这个世界，小小的、暖暖的，躺在我的怀里睡得很香。三年过去了，你现在会跑会跳，会叫妈妈了。妈妈不奢望你以后有多大的出息，只希望你健康、快乐，拥有一个无忧无虑的童年。爸爸妈妈永远爱你。',
     recipient: { nickname: '宝宝' },
@@ -46,6 +67,7 @@ export const MOCK_LETTERS = [
   },
   {
     _id: 'mock_5',
+    userId: 'user_demo',
     title: '考研前一天晚上',
     content: '明天就要考研了。今晚翻来覆去睡不着，索性起来写封信。这一年来，你放弃了很多娱乐，每天早出晚归，图书馆的座位见证了你的努力。不管结果如何，你已经很棒了。给一年后的自己——加油，你可以的！',
     recipient: { type: 'self' },
@@ -59,6 +81,7 @@ export const MOCK_LETTERS = [
   },
   {
     _id: 'mock_3',
+    userId: 'user_demo',
     title: '毕业那天的未说出口的话',
     content: '老王，毕业那天我其实想跟你说很多话，但当时忙乱又感伤，什么都没说出口。四年的大学时光，我们一起逃课、一起熬夜复习、一起追过同一个女孩。那些日子真的很美好。有空聚聚吧，我请客，老地方见。',
     recipient: { nickname: '老王' },
@@ -73,6 +96,7 @@ export const MOCK_LETTERS = [
   },
   {
     _id: 'mock_6',
+    userId: 'user_demo',
     title: '离家前一天写给爸妈',
     content: '爸妈，明天我就要坐火车去深圳了。有些话当面说不出口，就写在这里吧。这些年你们辛苦了，把我养大，供我读书。到了那边我会照顾好自己的，每周都会给家里打电话。你们也要保重身体，不要太辛苦了。',
     recipient: { nickname: '爸妈' },
@@ -87,215 +111,11 @@ export const MOCK_LETTERS = [
   }
 ]
 
-export function loadLetters() {
-  try {
-    const data = uni.getStorageSync(STORAGE_KEYS.LETTERS)
-    let letters
-    if (!data) {
-      letters = JSON.parse(JSON.stringify(MOCK_LETTERS))
-      saveLetters(letters)
-    } else {
-      letters = JSON.parse(data)
-      // 同步演示数据：移除旧的 mock 信笺，重新添加最新的，同时保留用户修改的属性
-      const userLetters = letters.filter(l => l._id && !l._id.startsWith('mock_'))
-      const freshMock = JSON.parse(JSON.stringify(MOCK_LETTERS))
-      // 将已保存 mock 信笺的用户修改属性合并到新鲜 mock 副本中
-      const oldMockMap = {}
-      letters.filter(l => l._id && l._id.startsWith('mock_')).forEach(l => {
-        oldMockMap[l._id] = { isPublic: l.isPublic, isFeatured: l.isFeatured, status: l.status, openedAt: l.openedAt }
-      })
-      freshMock.forEach(l => {
-        if (oldMockMap[l._id]) {
-          Object.assign(l, oldMockMap[l._id])
-        }
-      })
-      letters = userLetters.concat(freshMock)
-      // 强制规则：精选信笺一定是公开的（仅对 mock 数据确保完整性，用户信笺由管理员页面控制）
-      freshMock.forEach(l => {
-        if (l.isFeatured === true) {
-          l.isPublic = true
-        }
-      })
-      saveLetters(letters)
-    }
-    const now = new Date()
-    let updated = false
-    letters.forEach(letter => {
-      if (letter.status === 'opened') {
-        letter.status = 'delivered'
-        updated = true
-      }
-      if (letter.status === 'sealed' && new Date(letter.deliveryTime) <= now) {
-        letter.status = 'delivered'
-        updated = true
-      }
-    })
-    if (updated) {
-      saveLetters(letters)
-    }
-    return letters
-  } catch (e) {
-    console.error('loadLetters error:', e)
-    return []
-  }
-}
-
-export function saveLetters(letters) {
-  try {
-    uni.setStorageSync(STORAGE_KEYS.LETTERS, JSON.stringify(letters))
-  } catch (e) {
-    console.error('saveLetters error:', e)
-  }
-}
-
-export function loadUser() {
-  try {
-    const data = uni.getStorageSync(STORAGE_KEYS.USER)
-    if (!data) {
-      const defaultUser = {
-        _id: 'user_' + Date.now(),
-        nickName: '',
-        avatarUrl: '',
-        hasLogin: false,
-        isAdmin: false,
-        phone: '',
-        email: ''
-      }
-      saveUser(defaultUser)
-      return defaultUser
-    }
-    const user = JSON.parse(data)
-    if (typeof user.isAdmin !== 'boolean') {
-      user.isAdmin = false
-    }
-    if (!user.phone) user.phone = ''
-    if (!user.email) user.email = ''
-    if (!user._id) {
-      user._id = 'user_' + Date.now()
-      saveUser(user)
-    }
-    return user
-  } catch (e) {
-    console.error('loadUser error:', e)
-    return {
-      _id: 'user_' + Date.now(),
-      nickName: '',
-      avatarUrl: '',
-      hasLogin: false,
-      isAdmin: false,
-      phone: '',
-      email: ''
-    }
-  }
-}
-
-export function saveUser(user) {
-  try {
-    const data = {
-      ...user,
-      isAdmin: typeof user.isAdmin === 'boolean' ? user.isAdmin : false,
-      phone: user.phone || '',
-      email: user.email || ''
-    }
-    uni.setStorageSync(STORAGE_KEYS.USER, JSON.stringify(data))
-  } catch (e) {
-    console.error('saveUser error:', e)
-  }
-}
-
-export function checkAdmin(account) {
-  if (!account) return false
-  const adminAccounts = ['admin', 'admin@timecapsule.com', '13900000000']
-  return adminAccounts.includes(account.trim())
-}
-
-export function verifyAdmin(account, password) {
-  if (!checkAdmin(account)) return false
-  return password === '12345'
-}
-
-
-
-// ========== 草稿相关 ==========
-
-export function loadDrafts() {
-  try {
-    const data = uni.getStorageSync(STORAGE_KEYS.DRAFTS)
-    if (!data) {
-      return []
-    }
-    return JSON.parse(data)
-  } catch (e) {
-    console.error('loadDrafts error:', e)
-    return []
-  }
-}
-
-export function saveDrafts(drafts) {
-  try {
-    uni.setStorageSync(STORAGE_KEYS.DRAFTS, JSON.stringify(drafts))
-  } catch (e) {
-    console.error('saveDrafts error:', e)
-  }
-}
-
-export function addDraft(draftData) {
-  const drafts = loadDrafts()
-  const draft = {
-    _id: draftData._id || ('draft_' + Date.now()),
-    title: draftData.title || '',
-    content: draftData.content || '',
-    recipient: draftData.recipient || null,
-    templateId: draftData.templateId || 'classic',
-    lineStyle: draftData.lineStyle || 'none',
-    deliveryTime: draftData.deliveryTime || '',
-    deliveryYear: draftData.deliveryYear || 0,
-    deliveryMonth: draftData.deliveryMonth || 0,
-    deliveryDay: draftData.deliveryDay || 0,
-    deliveryHour: draftData.deliveryHour || 0,
-    deliveryMinute: draftData.deliveryMinute || 0,
-    isPublic: draftData.isPublic || false,
-    location: draftData.location || '',
-    savedAt: new Date().toISOString()
-  }
-  drafts.unshift(draft)
-  saveDrafts(drafts)
-  return draft
-}
-
-export function updateDraft(draftData) {
-  const drafts = loadDrafts()
-  const index = drafts.findIndex(d => d._id === draftData._id)
-  if (index !== -1) {
-    drafts[index] = {
-      ...drafts[index],
-      ...draftData,
-      savedAt: new Date().toISOString()
-    }
-    saveDrafts(drafts)
-    return drafts[index]
-  }
-  return null
-}
-
-export function deleteDraft(draftId) {
-  const drafts = loadDrafts()
-  const filtered = drafts.filter(d => d._id !== draftId)
-  saveDrafts(filtered)
-}
-
-export function getDraftById(draftId) {
-  const drafts = loadDrafts()
-  return drafts.find(d => d._id === draftId) || null
-}
-
-export const ADMIN_PASSWORD = '12345'
-
-// ========== 用户管理相关 ==========
-
 export const MOCK_USERS = [
   {
     _id: 'user_001',
+    account: 'admin',
+    password: '123456',
     nickName: '管理员',
     avatarUrl: '👑',
     phone: '13900000000',
@@ -309,7 +129,41 @@ export const MOCK_USERS = [
     draftsCount: 0
   },
   {
+    _id: 'user_demo',
+    account: 'demo',
+    password: '12345',
+    nickName: 'demo',
+    avatarUrl: '👤',
+    phone: '13900000012',
+    email: 'demo@test.com',
+    isAdmin: false,
+    role: 'user',
+    status: 'active',
+    createdAt: '2025-01-01T00:00:00Z',
+    lastLoginAt: '2026-07-23T08:00:00Z',
+    lettersCount: 6,
+    draftsCount: 0
+  },
+  {
+    _id: 'user_test1',
+    account: 'test1',
+    password: '123456',
+    nickName: 'test1',
+    avatarUrl: '🧪',
+    phone: '13900000013',
+    email: 'test1@test.com',
+    isAdmin: false,
+    role: 'user',
+    status: 'active',
+    createdAt: '2025-01-01T00:00:00Z',
+    lastLoginAt: '2026-07-23T08:00:00Z',
+    lettersCount: 0,
+    draftsCount: 0
+  },
+  {
     _id: 'user_002',
+    account: 'traveler',
+    password: '123456',
     nickName: '时光旅人',
     avatarUrl: '⭐',
     phone: '13900000001',
@@ -324,6 +178,8 @@ export const MOCK_USERS = [
   },
   {
     _id: 'user_003',
+    account: 'star',
+    password: '123456',
     nickName: '星海漫步',
     avatarUrl: '🌟',
     phone: '13900000002',
@@ -338,6 +194,8 @@ export const MOCK_USERS = [
   },
   {
     _id: 'user_004',
+    account: 'collector',
+    password: '123456',
     nickName: '回忆收藏家',
     avatarUrl: '💝',
     phone: '13900000003',
@@ -352,6 +210,8 @@ export const MOCK_USERS = [
   },
   {
     _id: 'user_005',
+    account: 'future',
+    password: '123456',
     nickName: '未来使者',
     avatarUrl: '🚀',
     phone: '13900000004',
@@ -366,6 +226,8 @@ export const MOCK_USERS = [
   },
   {
     _id: 'user_006',
+    account: 'sunshine',
+    password: '123456',
     nickName: '暖阳微光',
     avatarUrl: '🌻',
     phone: '13900000005',
@@ -380,6 +242,8 @@ export const MOCK_USERS = [
   },
   {
     _id: 'user_007',
+    account: 'dream',
+    password: '123456',
     nickName: '梦雨轻尘',
     avatarUrl: '🌸',
     phone: '13900000006',
@@ -394,6 +258,8 @@ export const MOCK_USERS = [
   },
   {
     _id: 'user_008',
+    account: 'moderator',
+    password: '123456',
     nickName: '内容审核员',
     avatarUrl: '🛡️',
     phone: '13900000007',
@@ -408,6 +274,8 @@ export const MOCK_USERS = [
   },
   {
     _id: 'user_009',
+    account: 'writer',
+    password: '123456',
     nickName: '时光记录者',
     avatarUrl: '📝',
     phone: '13900000008',
@@ -422,6 +290,8 @@ export const MOCK_USERS = [
   },
   {
     _id: 'user_010',
+    account: 'ocean',
+    password: '123456',
     nickName: '深海听涛',
     avatarUrl: '🌊',
     phone: '13900000009',
@@ -436,6 +306,8 @@ export const MOCK_USERS = [
   },
   {
     _id: 'user_011',
+    account: 'breeze',
+    password: '123456',
     nickName: '清风徐来',
     avatarUrl: '🍃',
     phone: '13900000010',
@@ -450,6 +322,8 @@ export const MOCK_USERS = [
   },
   {
     _id: 'user_012',
+    account: 'flower',
+    password: '123456',
     nickName: '花落知多少',
     avatarUrl: '🌺',
     phone: '13900000011',
@@ -482,105 +356,194 @@ export function getRoleLabel(role) {
   return ROLE_LABELS[role] || '未知'
 }
 
-export function loadUsers() {
+// ============================================================
+// 当前用户 session（本地，同步，保留签名）
+// ============================================================
+export function loadUser() {
   try {
-    const data = uni.getStorageSync(STORAGE_KEYS.USERS)
+    const data = uni.getStorageSync(STORAGE_KEYS.USER)
     if (!data) {
-      const fresh = JSON.parse(JSON.stringify(MOCK_USERS))
-      saveUsers(fresh)
-      return fresh
+      const defaultUser = {
+        _id: 'user_' + Date.now(),
+        nickName: '',
+        avatarUrl: '',
+        hasLogin: false,
+        isAdmin: false,
+        role: 'user',
+        phone: '',
+        email: ''
+      }
+      saveUser(defaultUser)
+      return defaultUser
     }
-    const users = JSON.parse(data)
-    // 同步 mock 数据（只合并已有 mock 用户的修改）
-    const userMap = {}
-    users.forEach(u => { userMap[u._id] = u })
-    const mockIds = new Set(MOCK_USERS.map(u => u._id))
-    const synced = JSON.parse(JSON.stringify(MOCK_USERS))
-    synced.forEach(u => {
-      if (userMap[u._id]) {
-        Object.assign(u, userMap[u._id], { _id: u._id })
-      }
-    })
-    // 保留注册用户（不在 mock 中的用户）
-    users.forEach(u => {
-      if (!mockIds.has(u._id)) {
-        synced.push(u)
-      }
-    })
-    saveUsers(synced)
-    return synced
+    const user = JSON.parse(data)
+    if (typeof user.isAdmin !== 'boolean') {
+      user.isAdmin = user.role === 'super_admin' || user.role === 'admin'
+    }
+    if (typeof user.hasLogin !== 'boolean') user.hasLogin = false
+    if (!user.phone) user.phone = ''
+    if (!user.email) user.email = ''
+    if (!user._id) {
+      user._id = 'user_' + Date.now()
+      saveUser(user)
+    }
+    if (!user.role) {
+      user.role = user.isAdmin ? 'admin' : 'user'
+    }
+    return user
   } catch (e) {
-    console.error('loadUsers error:', e)
+    console.error('loadUser error:', e)
+    return {
+      _id: 'user_' + Date.now(),
+      nickName: '',
+      avatarUrl: '',
+      hasLogin: false,
+      isAdmin: false,
+      role: 'user',
+      phone: '',
+      email: ''
+    }
+  }
+}
+
+export function saveUser(user) {
+  try {
+    const data = {
+      ...user,
+      isAdmin: user.role === 'super_admin' || user.role === 'admin',
+      phone: user.phone || '',
+      email: user.email || ''
+    }
+    uni.setStorageSync(STORAGE_KEYS.USER, JSON.stringify(data))
+  } catch (e) {
+    console.error('saveUser error:', e)
+  }
+}
+
+// 取当前 session 的 uid（用于草稿/写信的归属）。未登录返回 'guest'。
+function currentUid() {
+  try {
+    const u = loadUser()
+    return u && u._id ? u._id : 'guest'
+  } catch (e) {
+    return 'guest'
+  }
+}
+
+// ============================================================
+// 信笺（异步，走 cloud）
+// ============================================================
+export async function loadLetters() {
+  const res = await callFunction('listAllLetters', {})
+  return res.letters || []
+}
+
+export async function getCurrentUserLetters(userId) {
+  const all = await loadLetters()
+  return all.filter(letter => letter.userId === userId)
+}
+
+// 单文档写：替代 saveLetters(arr) 整列写法
+export async function createLetter(letter) {
+  const uid = letter && letter.userId ? letter.userId : currentUid()
+  const res = await callFunction('createLetter', { uid, letter })
+  return res.letter
+}
+
+export async function updateLetter(letterId, letterOrPatch) {
+  const uid = currentUid()
+  const res = await callFunction('updateLetter', { uid, letterId, patch: letterOrPatch || {} })
+  return res.letter
+}
+
+export async function deleteLetter(letterId) {
+  const uid = currentUid()
+  await callFunction('deleteLetter', { uid, letterId })
+}
+
+export async function setFeatured(letterId, value) {
+  await callFunction('adminToggleFeatured', { letterId, featured: !!value })
+}
+
+export async function openLetter(letterId) {
+  const uid = currentUid()
+  const res = await callFunction('openLetter', { uid, letterId })
+  return res.letter
+}
+
+// ============================================================
+// 用户表（异步，走 cloud；管理操作需云端校验 role）
+// ============================================================
+export async function loadUsers() {
+  try {
+    const res = await callFunction('adminListUsers', { page: 1, pageSize: 9999 })
+    console.log('[loadUsers] response:', JSON.stringify(res))
+    return res.users || []
+  } catch (e) {
+    console.error('[loadUsers] error:', e.message, e.code)
+    // 鉴权失败（401/403）：通常是匿名 session 或登录过期，前端 checkPermission 会统一跳登录，
+    // 这里只记录，不再静默返回空数组误导「无用户」。
+    if (e && (e.code === 401 || e.code === 403)) {
+      console.warn('[loadUsers] 管理员鉴权失败，请重新登录管理员账号')
+    } else {
+      // 其他异常自动拉一次完整调试快照（client + server 双端 uid），控制台输出能直接定位
+      try { const r = await __tcDebug(); console.warn('[loadUsers] debug snapshot:', r) } catch (_) {}
+    }
     return []
   }
 }
 
-export function saveUsers(users) {
-  try {
-    uni.setStorageSync(STORAGE_KEYS.USERS, JSON.stringify(users))
-  } catch (e) {
-    console.error('saveUsers error:', e)
-  }
-}
-
-export function addUser(userData) {
-  const users = loadUsers()
-  const newUser = {
-    _id: 'user_' + Date.now(),
-    nickName: userData.nickName || '',
-    avatarUrl: userData.avatarUrl || '👤',
-    phone: userData.phone || '',
-    email: userData.email || '',
-    isAdmin: userData.isAdmin || false,
-    role: userData.role || 'user',
-    status: userData.status || 'active',
-    createdAt: new Date().toISOString(),
-    lastLoginAt: null,
-    lettersCount: 0,
-    draftsCount: 0
-  }
-  users.unshift(newUser)
-  saveUsers(users)
-  return newUser
-}
-
-export function updateUser(userId, userData) {
-  const users = loadUsers()
-  const index = users.findIndex(u => u._id === userId)
-  if (index === -1) return null
-  const allowed = ['nickName', 'avatarUrl', 'phone', 'email', 'isAdmin', 'role', 'status']
-  allowed.forEach(key => {
-    if (key in userData) {
-      users[index][key] = userData[key]
-    }
-  })
-  users[index].isAdmin = users[index].role === 'super_admin' || users[index].role === 'admin'
-  saveUsers(users)
-  return users[index]
-}
-
-export function deleteUser(userId) {
-  const users = loadUsers()
-  const filtered = users.filter(u => u._id !== userId)
-  saveUsers(filtered)
-  return true
-}
-
-export function batchUpdateStatus(userIds, status) {
-  const users = loadUsers()
-  const idSet = new Set(userIds)
-  let count = 0
-  users.forEach(u => {
-    if (idSet.has(u._id) && u.role !== 'super_admin') {
-      u.status = status
-      count++
-    }
-  })
-  saveUsers(users)
-  return count
-}
-
-export function getUserById(userId) {
-  const users = loadUsers()
+export async function getUserById(userId) {
+  const users = await loadUsers()
   return users.find(u => u._id === userId) || null
+}
+
+// 管理员新建用户（替代旧的 addUser 整列写）
+export async function addUser(userData) {
+  const res = await callFunction('adminCreateUser', { user: userData })
+  return res.user
+}
+
+// 管理员更新用户（替代旧的 updateUser）
+export async function updateUser(userId, userData) {
+  const res = await callFunction('adminUpdateUser', { userId, patch: userData })
+  return res.user
+}
+
+// 管理员删除用户（替代旧的 deleteUser）
+export async function deleteUser(userId) {
+  await callFunction('adminDeleteUser', { userId })
+}
+
+// 批量禁用/启用（替代旧的 batchUpdateStatus）
+export async function batchUpdateStatus(userIds, status) {
+  const res = await callFunction('adminBatchStatus', { userIds, status })
+  return res.count
+}
+
+// ============================================================
+// 草稿（异步，走 cloud；uid 取当前 session）
+// ============================================================
+export async function loadDrafts() {
+  const res = await callFunction('listDrafts', { uid: currentUid() })
+  return res.drafts || []
+}
+
+export async function addDraft(draftData) {
+  const res = await callFunction('saveDraft', { uid: currentUid(), draft: draftData })
+  return res.draft
+}
+
+export async function updateDraft(draftData) {
+  const res = await callFunction('saveDraft', { uid: currentUid(), draft: draftData })
+  return res.draft
+}
+
+export async function deleteDraft(draftId) {
+  await callFunction('deleteDraft', { uid: currentUid(), draftId })
+}
+
+export async function getDraftById(draftId) {
+  const drafts = await loadDrafts()
+  return drafts.find(d => d._id === draftId) || null
 }

@@ -10,6 +10,7 @@
     { "path": "pages-pc/admin/letter-management", "style": { "navigationStyle": "custom" } },
     { "path": "pages-pc/admin/user-management", "style": { "navigationStyle": "custom" } },
     { "path": "pages-pc/public/public", "style": { "navigationStyle": "custom" } },
+    { "path": "pages-pc/mine/letter-management", "style": { "navigationStyle": "custom" } },
     // #endif
     // #ifndef H5
     { "path": "pages/index/index", "style": { "navigationStyle": "custom" } },

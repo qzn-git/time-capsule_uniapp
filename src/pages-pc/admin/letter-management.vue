@@ -7,9 +7,9 @@
       <view class="admin-header">
         <view class="admin-title">
           <text class="admin-title-icon">🖼️</text>
-          <text>信笺管理</text>
+          <text>公开信笺管理</text>
         </view>
-        <view class="admin-subtitle">管理员可查看并管理所有信笺及其图片内容</view>
+        <view class="admin-subtitle">管理员可查看并管理所有公开信笺</view>
       </view>
 
       <view class="admin-stats">
@@ -18,12 +18,12 @@
           <view class="stat-name">全部信笺</view>
         </view>
         <view class="stat-card">
-          <view class="stat-value">{{ mockCount }}</view>
-          <view class="stat-name">演示信笺</view>
+          <view class="stat-value">{{ sealedCount }}</view>
+          <view class="stat-name">投递中</view>
         </view>
         <view class="stat-card">
-          <view class="stat-value">{{ userCount }}</view>
-          <view class="stat-name">用户信笺</view>
+          <view class="stat-value">{{ deliveredCount }}</view>
+          <view class="stat-name">已送达</view>
         </view>
       </view>
 
@@ -41,18 +41,10 @@
       <!-- 筛选标签 -->
       <view class="filter-groups">
         <view class="filter-row">
-          <text class="filter-label">来源</text>
-          <view class="filter-tags">
-            <view class="filter-tag" :class="{ active: filterSource === 'all' }" @click="filterSource = 'all'">全部</view>
-            <view class="filter-tag" :class="{ active: filterSource === 'mock' }" @click="filterSource = 'mock'">演示信笺</view>
-            <view class="filter-tag" :class="{ active: filterSource === 'user' }" @click="filterSource = 'user'">用户信笺</view>
-          </view>
-        </view>
-        <view class="filter-row">
           <text class="filter-label">状态</text>
           <view class="filter-tags">
             <view class="filter-tag" :class="{ active: filterStatus === 'all' }" @click="filterStatus = 'all'">全部</view>
-            <view class="filter-tag" :class="{ active: filterStatus === 'sealed' }" @click="filterStatus = 'sealed'">封印中</view>
+            <view class="filter-tag" :class="{ active: filterStatus === 'sealed' }" @click="filterStatus = 'sealed'">投递中</view>
             <view class="filter-tag" :class="{ active: filterStatus === 'delivered' }" @click="filterStatus = 'delivered'">已送达</view>
           </view>
         </view>
@@ -64,7 +56,6 @@
             <view class="filter-tag" :class="{ active: filterFeatured === 'normal' }" @click="filterFeatured = 'normal'">非精选</view>
           </view>
         </view>
-
       </view>
 
       <!-- 信笺列表 -->
@@ -110,80 +101,39 @@
     <PcFooter></PcFooter>
 
     <!-- 信笺预览弹窗 -->
-    <view class="letter-preview-mask" v-if="showDetailModal && viewingLetter" @click="closeDetailModal">
-      <view class="letter-preview-modal" @click.stop>
-        <view class="preview-modal-header">
-          <text class="preview-modal-download" @click="saveLetterImage">⬇</text>
-          <text class="preview-modal-close" @click="closeDetailModal">✕</text>
-        </view>
-        <view class="preview-modal-body">
-          <view class="preview-letter-paper" ref="letterPaper" :class="'paper-' + (viewingLetter.templateId || 'classic')">
-            <view class="preview-recipient">
-              <text class="preview-recipient-label">致</text>
-              <text class="preview-recipient-name">{{ getRecipientName(viewingLetter) }}</text>
-              <text>：</text>
-            </view>
-            <view class="preview-content">
-              <rich-text v-if="viewingLetter.content" :nodes="viewingLetter.content"></rich-text>
-              <text v-else class="preview-empty">（信笺内容为空）</text>
-            </view>
-            <view class="preview-signature">
-              <view class="preview-signature-row">
-                <view v-if="viewingLetter.seal && viewingLetter.seal !== 'none'" class="preview-seal-overlay" :class="'seal-color-' + viewingLetter.seal">
-                  <text class="preview-seal-icon">{{ getSealIcon(viewingLetter.seal) }}</text>
-                </view>
-                <view class="preview-signature-name">{{ getSenderName(viewingLetter) }}</view>
-              </view>
-              <view class="preview-signature-date">写于 {{ formatDateShort(viewingLetter.createdAt) }}<text v-if="viewingLetter.location"> · {{ viewingLetter.location }}</text></view>
-              <view class="preview-signature-sendto">寄往 {{ formatDateShort(viewingLetter.deliveryTime) }}</view>
-            </view>
-          </view>
-          <view class="detail-modal-images" v-if="extractImages(viewingLetter.content).length > 0">
-            <image
-              v-for="(src, idx) in extractImages(viewingLetter.content)"
-              :key="idx"
-              :src="src"
-              mode="widthFix"
-              class="detail-modal-img"
-              @click="previewImage(src, extractImages(viewingLetter.content))"
-            ></image>
-          </view>
-          <view class="detail-modal-replies" v-if="viewingLetter.replies && viewingLetter.replies.length > 0">
-            <view class="detail-modal-replies-title">回信 ({{ viewingLetter.replies.length }})</view>
-            <view v-for="reply in viewingLetter.replies" :key="reply._id" class="detail-modal-reply-item">
-              <view class="detail-modal-reply-content">{{ reply.content }}</view>
-              <view class="detail-modal-reply-time">{{ formatDateShort(reply.createdAt) }}</view>
-            </view>
-          </view>
-
-        </view>
-      </view>
-    </view>
+    <PcLetterPreview
+      :visible="showPreviewModal"
+      :letter="previewLetter"
+      :sender-name="getPreviewSenderName()"
+      @close="closePreviewModal"
+    />
   </view>
 </template>
 
 <script>
-import { loadLetters, saveLetters, loadUser, loadUsers, MOCK_LETTERS } from '@/utils/storage.js'
+import { loadLetters, loadUsers, MOCK_LETTERS, deleteLetter, setFeatured, createLetter } from '@/utils/storage.js'
 import { formatDateShort } from '@/utils/util.js'
+import { useUserStore } from '@/store/user.js'
 import PcNav from '@/components/PcNav.vue'
 import PcFooter from '@/components/PcFooter.vue'
 import DynamicBackground from '@/components/DynamicBackground.vue'
+import PcLetterPreview from '@/components/PcLetterPreview.vue'
 
 export default {
   components: {
     PcNav,
     PcFooter,
-    DynamicBackground
+    DynamicBackground,
+    PcLetterPreview
   },
   data() {
     return {
       letters: [],
       users: [],
-      filterSource: 'all',
       filterStatus: 'all',
       filterFeatured: 'all',
-      showDetailModal: false,
-      viewingLetter: null,
+      showPreviewModal: false,
+      previewLetter: null,
       user: {
         hasLogin: false,
         isAdmin: false
@@ -206,27 +156,21 @@ export default {
   computed: {
     filteredLetters() {
       return this.letters.filter(l => {
-        // 来源筛选
-        if (this.filterSource === 'mock' && (!l._id || l._id.indexOf('mock_') !== 0)) return false
-        if (this.filterSource === 'user' && l._id && l._id.indexOf('mock_') === 0) return false
-        // 状态筛选
         if (this.filterStatus !== 'all' && l.status !== this.filterStatus) return false
-        // 精选筛选
         if (this.filterFeatured === 'featured' && !l.isFeatured) return false
         if (this.filterFeatured === 'normal' && l.isFeatured) return false
         return true
       })
     },
-    mockCount() {
-      return this.letters.filter(l => l._id && l._id.indexOf('mock_') === 0).length
+    sealedCount() {
+      return this.letters.filter(l => l.status === 'sealed').length
     },
-    userCount() {
-      return this.letters.filter(l => !l._id || l._id.indexOf('mock_') !== 0).length
+    deliveredCount() {
+      return this.letters.filter(l => l.status === 'delivered').length
     }
   },
-  onShow() {
-    this.checkPermission()
-    this.loadData()
+  async onShow() {
+    await this.checkPermission()
   },
   methods: {
     loadTheme() {
@@ -237,24 +181,38 @@ export default {
         }
       } catch (e) {}
     },
-    checkPermission() {
-      this.user = loadUser()
-      // 开发阶段允许直接访问，正式上线后应严格校验
-      if (!this.user.isAdmin && this.user.hasLogin) {
+    async checkPermission() {
+      const userStore = useUserStore()
+      try {
+        // 走服务端真实身份校验：localStorage 的 isAdmin 不可信，
+        // 匿名 session / 过期登录都会被 requireAdmin 拒。
+        const profile = await userStore.fetchProfile()
+        const role = profile && profile.role
+        if (role !== 'super_admin' && role !== 'admin') {
+          const err = new Error('not admin')
+          err.code = 403
+          throw err
+        }
+        await this.loadData()
+      } catch (e) {
+        console.warn('[admin] 权限校验失败，跳转登录：', e && e.message)
+        // 401 = 未登录（可能没绑 tcbUuid 或登录态失效）→ 提示「请先登录」；
+        // 403 = 已登录但非管理员 → 提示「不是管理员」，并清掉本地的管理员缓存，
+        // 避免后续顶栏继续显示皇冠/「用户管理」入口造成误解。
+        const code = e && e.code
+        const isNotAdmin = code === 403
+        const isNoLogin = code === 401
+        if (isNotAdmin) {
+          try { uni.removeStorageSync('time_capsule_user') } catch (_) {}
+          userStore.logout()
+        } else if (isNoLogin) {
+          try { uni.removeStorageSync('time_capsule_user') } catch (_) {}
+        }
         uni.showModal({
-          title: '权限不足',
-          content: '您不是管理员，无法访问信笺管理页面。',
-          showCancel: false,
-          success: () => {
-            uni.redirectTo({ url: '/pages-pc/index/index' })
-          }
-        })
-        return
-      }
-      if (!this.user.hasLogin) {
-        uni.showModal({
-          title: '提示',
-          content: '请先登录管理员账号',
+          title: isNotAdmin ? '无权限' : '请先登录',
+          content: isNotAdmin
+            ? '当前账号不是管理员，无法访问「公开信笺管理」。请用管理员账号登录后再访问。'
+            : '请使用管理员账号登录后访问。',
           showCancel: false,
           success: () => {
             uni.redirectTo({ url: '/pages-pc/mine/mine?action=login' })
@@ -262,9 +220,9 @@ export default {
         })
       }
     },
-    loadData() {
-      this.letters = loadLetters().filter(l => l.isPublic !== false)
-      this.users = loadUsers()
+    async loadData() {
+      this.letters = (await loadLetters()).filter(l => l.isPublic !== false)
+      this.users = await loadUsers()
     },
     getStatusText(status) {
       const map = {
@@ -304,13 +262,19 @@ export default {
     viewDetail(id) {
       const letter = this.letters.find(l => l._id === id)
       if (letter) {
-        this.viewingLetter = letter
-        this.showDetailModal = true
+        this.previewLetter = letter
+        this.showPreviewModal = true
       }
     },
-    closeDetailModal() {
-      this.showDetailModal = false
-      this.viewingLetter = null
+    closePreviewModal() {
+      this.showPreviewModal = false
+      this.previewLetter = null
+    },
+    getPreviewSenderName() {
+      if (this.previewLetter) {
+        return this.getSenderName(this.previewLetter)
+      }
+      return ''
     },
     getRecipientName(letter) {
       if (letter.recipient && letter.recipient.nickname) {
@@ -333,8 +297,7 @@ export default {
       return '匿名用户'
     },
     getUserAccount(letter) {
-      // mock信笺显示"演示"
-      if (letter._id && letter._id.startsWith('mock_')) return '演示'
+      if (letter._id && letter._id.startsWith('mock_')) return 'demo@timecapsule.com'
       if (letter.userId) {
         const user = this.users.find(u => u._id === letter.userId)
         if (user) return user.email || user.phone || user.nickName || user._id
@@ -342,8 +305,7 @@ export default {
       return letter.senderName || '未知'
     },
     getUserNickName(letter) {
-      // 通过userId获取用户昵称用于卡片显示
-      if (letter._id && letter._id.startsWith('mock_')) return ''
+      if (letter._id && letter._id.startsWith('mock_')) return '演示账户'
       if (letter.userId) {
         const user = this.users.find(u => u._id === letter.userId)
         if (user) return user.nickName || ''
@@ -365,71 +327,16 @@ export default {
       }
       return map[sealId] || ''
     },
-    async saveLetterImage() {
-      try {
-        uni.showLoading({ title: '生成中...' })
-        const html2canvas = await this.loadHtml2canvas()
-        const el = this.$refs.letterPaper
-        const element = (el && el.$el) || el || document.querySelector('.letter-preview-modal .preview-letter-paper')
-        if (!element || !(element instanceof HTMLElement)) {
-          uni.hideLoading()
-          uni.showToast({ title: '元素未找到', icon: 'none' })
-          return
-        }
-        const canvas = await html2canvas(element, {
-          backgroundColor: null,
-          scale: 2,
-          useCORS: true,
-          logging: false
-        })
-        const dataUrl = canvas.toDataURL('image/png')
-        const link = document.createElement('a')
-        link.download = `时光信笺_${new Date().getTime()}.png`
-        link.href = dataUrl
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-        uni.hideLoading()
-        uni.showToast({ title: '保存成功', icon: 'success' })
-      } catch (e) {
-        uni.hideLoading()
-        uni.showToast({ title: '保存失败：' + (e.message || ''), icon: 'none', duration: 3000 })
-        console.error('saveLetterImage error:', e)
-      }
-    },
-    loadHtml2canvas() {
-      if (window.html2canvas) return Promise.resolve(window.html2canvas)
-      return new Promise((resolve, reject) => {
-        const script = document.createElement('script')
-        const cdnList = [
-          'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
-          'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'
-        ]
-        let index = 0
-        const tryLoad = () => {
-          if (index >= cdnList.length) {
-            uni.showToast({ title: '截图库加载失败，请检查网络', icon: 'none' })
-            reject(new Error('html2canvas load failed'))
-            return
-          }
-          script.src = cdnList[index++]
-          script.onload = () => resolve(window.html2canvas)
-          script.onerror = tryLoad
-          document.head.appendChild(script)
-        }
-        tryLoad()
-      })
-    },
-    deleteLetter(id) {
+
+    async deleteLetter(id) {
       uni.showModal({
         title: '确认删除',
         content: '删除后不可恢复，确定要删除该信笺吗？',
         confirmColor: '#C4564A',
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            const filtered = this.letters.filter(l => l._id !== id)
-            saveLetters(filtered)
-            this.letters = filtered
+            await deleteLetter(id)
+            await this.loadData()
             uni.showToast({
               title: '已删除',
               icon: 'success'
@@ -438,29 +345,27 @@ export default {
         }
       })
     },
-    toggleFeatured(letter) {
+    async toggleFeatured(letter) {
       const newFeatured = !letter.isFeatured
-      letter.isFeatured = newFeatured
-      // 精选信笺一定是公开的
-      if (newFeatured) {
-        letter.isPublic = true
-      }
-      saveLetters(this.letters)
+      await setFeatured(letter._id, newFeatured)
+      await this.loadData()
       uni.showToast({
         title: newFeatured ? '已设为精选并公开' : '已取消精选',
         icon: 'none'
       })
     },
-    clearMockData() {
+    async clearMockData() {
       uni.showModal({
         title: '清除演示信笺',
         content: '确定要清除所有演示信笺吗？你创建的信笺不会受影响。',
         confirmColor: '#C4564A',
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            const userLetters = this.letters.filter(l => !l._id || l._id.indexOf('mock_') !== 0)
-            saveLetters(userLetters)
-            this.letters = userLetters
+            const mockLetters = this.letters.filter(l => l._id && l._id.indexOf('mock_') === 0)
+            for (const l of mockLetters) {
+              await deleteLetter(l._id)
+            }
+            await this.loadData()
             uni.showToast({
               title: '演示信笺已清除',
               icon: 'success'
@@ -469,17 +374,16 @@ export default {
         }
       })
     },
-    resetMockData() {
+    async resetMockData() {
       uni.showModal({
         title: '重置演示信笺',
         content: '确定要重置演示信笺吗？你创建的信笺不会受影响。',
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            const userLetters = this.letters.filter(l => !l._id || l._id.indexOf('mock_') !== 0)
-            const fresh = JSON.parse(JSON.stringify(MOCK_LETTERS))
-            const all = fresh.concat(userLetters)
-            saveLetters(all)
-            this.letters = all
+            for (const m of MOCK_LETTERS) {
+              await createLetter(m)
+            }
+            await this.loadData()
             uni.showToast({
               title: '演示信笺已重置',
               icon: 'success'
@@ -871,291 +775,6 @@ export default {
   font-size: 1rem;
 }
 
-/* 信笺预览弹窗 */
-.letter-preview-mask {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  box-sizing: border-box;
-}
-
-.letter-preview-modal {
-  background: #FFFAF3;
-  border-radius: 20px;
-  width: 100%;
-  max-width: 680px;
-  max-height: 85vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-}
-
-.preview-modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 12px 20px;
-  flex-shrink: 0;
-}
-
-.preview-modal-download,
-.preview-modal-close {
-  font-size: 1.1rem;
-  color: #8B7355;
-  cursor: pointer;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  transition: all 0.2s;
-  flex-shrink: 0;
-}
-
-.preview-modal-download:hover {
-  background: rgba(0, 0, 0, 0.06);
-  color: #D4763C;
-}
-
-.preview-modal-close:hover {
-  background: rgba(0, 0, 0, 0.06);
-  color: #2D1B0E;
-}
-
-.preview-modal-body {
-  overflow-y: auto;
-  padding: 24px;
-  flex: 1;
-  min-height: 0;
-}
-
-.preview-letter-paper {
-  padding: 32px 28px;
-  border-radius: 16px;
-  border: 1px solid #e8dfd4;
-  font-size: 16px;
-  line-height: 2;
-  color: #333;
-  background: linear-gradient(180deg, #FFFAF3 0%, #FFF3E4 100%);
-}
-
-.preview-letter-paper.paper-warm { background: linear-gradient(180deg, #FFF7ED 0%, #FFEDD5 100%); }
-.preview-letter-paper.paper-pink { background: linear-gradient(180deg, #FDF2F8 0%, #FCE7F3 100%); }
-.preview-letter-paper.paper-ocean { background: linear-gradient(135deg, #E8F4F8 0%, #D0E8F2 100%); }
-.preview-letter-paper.paper-green { background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%); }
-.preview-letter-paper.paper-vintage { background: linear-gradient(135deg, #F5E6D3 0%, #E8D5BF 100%); }
-.preview-letter-paper.paper-starry { background: linear-gradient(135deg, #5a5a8a 0%, #6a6aaa 100%); color: #fff; }
-.preview-letter-paper.paper-night { background: linear-gradient(135deg, #505080 0%, #606090 100%); color: #FFE44D; }
-.preview-letter-paper.paper-lavender { background: linear-gradient(135deg, #F3E8FF 0%, #E9D5FF 100%); }
-.preview-letter-paper.paper-sunset { background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%); }
-.preview-letter-paper.paper-sakura { background: linear-gradient(135deg, #FCE4EC 0%, #F8BBD0 100%); }
-.preview-letter-paper.paper-autumn { background: linear-gradient(135deg, #FFF8E1 0%, #FFECB3 100%); }
-
-.preview-letter-paper.paper-starry .preview-recipient,
-.preview-letter-paper.paper-night .preview-recipient {
-  color: #fff;
-}
-
-.preview-letter-paper.paper-starry .preview-recipient-label,
-.preview-letter-paper.paper-night .preview-recipient-label {
-  color: rgba(255,255,255,0.7);
-}
-
-.preview-letter-paper.paper-starry .preview-recipient-name,
-.preview-letter-paper.paper-night .preview-recipient-name {
-  color: #FFE44D;
-}
-
-.preview-letter-paper.paper-starry .preview-signature,
-.preview-letter-paper.paper-night .preview-signature {
-  border-top-color: rgba(255,255,255,0.3);
-}
-
-.preview-letter-paper.paper-starry .preview-signature-name,
-.preview-letter-paper.paper-night .preview-signature-name {
-  color: #fff;
-}
-
-.preview-letter-paper.paper-starry .preview-signature-date,
-.preview-letter-paper.paper-starry .preview-signature-sendto,
-.preview-letter-paper.paper-night .preview-signature-date,
-.preview-letter-paper.paper-night .preview-signature-sendto {
-  color: rgba(255,255,255,0.7);
-}
-
-.preview-letter-paper.paper-starry .preview-seal-overlay,
-.preview-letter-paper.paper-night .preview-seal-overlay {
-  border-color: rgba(255,255,255,0.5);
-  color: rgba(255,255,255,0.7);
-}
-
-.preview-recipient {
-  font-size: 1rem;
-  margin-bottom: 20px;
-  color: #2D1B0E;
-  font-weight: 500;
-}
-
-.preview-recipient-label {
-  color: #8B7355;
-}
-
-.preview-recipient-name {
-  font-weight: 600;
-  color: #D4763C;
-  font-size: 1.05rem;
-}
-
-.preview-content {
-  min-height: 120px;
-  margin-bottom: 28px;
-  word-break: break-word;
-}
-
-.preview-empty {
-  color: #999;
-  font-style: italic;
-}
-
-.preview-signature {
-  text-align: right;
-  padding-top: 32rpx;
-  border-top: 1px dashed #e8dfd4;
-}
-
-.preview-signature-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-bottom: 6px;
-}
-
-.preview-seal-overlay {
-  flex-shrink: 0;
-  width: 113rpx;
-  height: 113rpx;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 3rpx solid;
-  transform: rotate(-12deg);
-  opacity: 0.65;
-  pointer-events: none;
-}
-
-.preview-seal-icon {
-  font-size: 56rpx;
-  line-height: 1;
-}
-
-.seal-color-time { border-color: #D4A574; color: #D4A574; }
-.seal-color-wax { border-color: #C4564A; color: #C4564A; }
-.seal-color-heart { border-color: #E8909A; color: #E8909A; }
-.seal-color-flower { border-color: #C060A0; color: #C060A0; }
-.seal-color-star { border-color: #C9A050; color: #C9A050; }
-.seal-color-butterfly { border-color: #60A0C0; color: #60A0C0; }
-.seal-color-feather { border-color: #90B0C0; color: #90B0C0; }
-.seal-color-leaf { border-color: #80A060; color: #80A060; }
-
-.preview-signature-name {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #2D1B0E;
-}
-
-.preview-signature-date,
-.preview-signature-sendto {
-  font-size: 0.85rem;
-  color: #8B7355;
-  margin-top: 4rpx;
-}
-
-.detail-modal-images {
-  margin-top: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.detail-modal-img {
-  width: 100%;
-  border-radius: 12px;
-  cursor: pointer;
-  display: block;
-}
-
-.detail-modal-info {
-  margin-top: 20px;
-  background: rgba(255, 255, 255, 0.6);
-  border-radius: 12px;
-  padding: 16px;
-}
-
-.detail-modal-info-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 0;
-}
-
-.detail-modal-info-row + .detail-modal-info-row {
-  border-top: 1px solid rgba(45, 27, 14, 0.06);
-}
-
-.detail-modal-info-label {
-  font-size: 0.85rem;
-  color: #8B7355;
-}
-
-.detail-modal-info-value {
-  font-size: 0.85rem;
-  color: #2D1B0E;
-  font-weight: 500;
-}
-
-.detail-modal-replies {
-  margin-top: 20px;
-}
-
-.detail-modal-replies-title {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: #2D1B0E;
-  margin-bottom: 12px;
-}
-
-.detail-modal-reply-item {
-  background: rgba(255, 255, 255, 0.6);
-  border-radius: 12px;
-  padding: 14px 16px;
-  margin-bottom: 10px;
-}
-
-.detail-modal-reply-content {
-  font-size: 0.9rem;
-  color: #2D1B0E;
-  line-height: 1.6;
-  white-space: pre-wrap;
-}
-
-.detail-modal-reply-time {
-  font-size: 0.78rem;
-  color: #8B7355;
-  margin-top: 8px;
-}
-
 @media (max-width: 768px) {
   .admin-content {
     padding: 20px 16px 0;
@@ -1220,25 +839,6 @@ export default {
   .letter-actions .action-btn {
     padding: 5px 10px;
     font-size: 0.8rem;
-  }
-
-  .letter-preview-mask {
-    padding: 0;
-    align-items: flex-end;
-  }
-
-  .letter-preview-modal {
-    max-width: 100%;
-    max-height: 90vh;
-    border-radius: 20px 20px 0 0;
-  }
-
-  .preview-modal-header {
-    padding: 12px 16px;
-  }
-
-  .preview-modal-body {
-    padding: 16px;
   }
 }
 

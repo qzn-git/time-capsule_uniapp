@@ -25,9 +25,9 @@
           </view>
         </view>
         <view class="countdown-card">
-          <view class="countdown-label">距离解锁还有</view>
+          <view class="countdown-label">距离送达还有</view>
           <view class="countdown-value">{{ countdown }}</view>
-          <view class="countdown-target">解锁日期：{{ formatDate(letter.deliveryTime) }}</view>
+          <view class="countdown-target">送达时间：{{ formatDate(letter.deliveryTime) }}</view>
         </view>
         <!-- 公开信笺：直接显示内容 -->
         <view class="opened-paper" v-if="letter.isPublic" :class="['paper-' + letter.templateId, isDarkTemplate ? 'dark-paper' : '']">
@@ -76,7 +76,7 @@
             <text class="info-value">{{ formatDate(letter.createdAt) }}</text>
           </view>
           <view class="info-row">
-            <text class="info-label">解锁时间</text>
+            <text class="info-label">送达时间</text>
             <text class="info-value">{{ formatDate(letter.deliveryTime) }}</text>
           </view>
         </view>
@@ -104,7 +104,7 @@
             <text class="info-value">{{ formatDate(letter.createdAt) }}</text>
           </view>
           <view class="info-row">
-            <text class="info-label">解锁时间</text>
+            <text class="info-label">送达时间</text>
             <text class="info-value">{{ formatDate(letter.deliveryTime) }}</text>
           </view>
           <view class="info-row">
@@ -167,7 +167,7 @@
 </template>
 
 <script>
-import { loadLetters, saveLetters } from '@/utils/storage.js'
+import { loadLetters, updateLetter, openLetter, deleteLetter as deleteLetterApi } from '@/utils/storage.js'
 import { formatDate, formatDateShort, getCountdown, getStatusText } from '@/utils/util.js'
 
 const DARK_TEMPLATES = ['starry', 'night']
@@ -217,17 +217,13 @@ export default {
     this.loadLetter()
   },
   methods: {
-    loadLetter() {
-      const letters = loadLetters()
+    async loadLetter() {
+      const letters = await loadLetters()
       const letter = letters.find(l => l._id === this.letterId)
       if (letter) {
         if (letter.status === 'sealed' && new Date(letter.deliveryTime) <= new Date()) {
+          await updateLetter(this.letterId, { status: 'delivered' })
           letter.status = 'delivered'
-          const idx = letters.findIndex(l => l._id === this.letterId)
-          if (idx !== -1) {
-            letters[idx] = letter
-            saveLetters(letters)
-          }
         }
         this.letter = letter
         this.updateCountdown()
@@ -246,7 +242,7 @@ export default {
     formatDate,
     formatDateShort,
     getStatusText,
-    togglePublic() {
+    async togglePublic() {
       if (!this.letter) return
       if (this.letter.isFeatured && this.letter.isPublic) {
         uni.showToast({
@@ -256,39 +252,33 @@ export default {
         })
         return
       }
-      const letters = loadLetters()
-      const idx = letters.findIndex(l => l._id === this.letterId)
-      if (idx !== -1) {
-        letters[idx].isPublic = !letters[idx].isPublic
-        saveLetters(letters)
-        this.letter.isPublic = letters[idx].isPublic
-        uni.showToast({
-          title: this.letter.isPublic ? '已设为公开' : '已设为私密',
-          icon: 'none'
-        })
-      }
+      const newPublic = !this.letter.isPublic
+      await updateLetter(this.letterId, { isPublic: newPublic })
+      this.letter.isPublic = newPublic
+      uni.showToast({
+        title: newPublic ? '已设为公开' : '已设为私密',
+        icon: 'none'
+      })
     },
-    triggerUnseal() {
-      const letters = loadLetters()
-      const idx = letters.findIndex(l => l._id === this.letterId)
-      if (idx !== -1) {
-        letters[idx].openedAt = new Date().toISOString()
-        saveLetters(letters)
+    async triggerUnseal() {
+      try {
+        await openLetter(this.letterId)
         uni.showToast({
           title: '拆封成功',
           icon: 'success'
         })
         this.loadLetter()
+      } catch (e) {
+        uni.showToast({ title: (e && e.message) || '拆封失败，请重试', icon: 'none' })
       }
     },
     deleteLetter() {
       uni.showModal({
         title: '确认删除',
         content: '确定要删除这封信笺吗？',
-        success: (res) => {
+        success: async (res) => {
           if (res.confirm) {
-            const letters = loadLetters().filter(l => l._id !== this.letterId)
-            saveLetters(letters)
+            await deleteLetterApi(this.letterId)
             uni.showToast({
               title: '已删除',
               icon: 'success'
