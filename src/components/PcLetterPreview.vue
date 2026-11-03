@@ -52,8 +52,8 @@ export default {
   computed: {
     wrappedContent() {
       if (!this.letter || !this.letter.content) return '<span style="color:#999;">（信笺内容为空）</span>'
-      const style = 'word-break:break-all !important;overflow-wrap:break-word !important;white-space:pre-wrap;max-width:310px;width:310px;display:block;box-sizing:border-box;'
-      const innerStyle = 'word-break:break-all !important;overflow-wrap:break-word !important;white-space:pre-wrap;max-width:310px !important;box-sizing:border-box;'
+      const style = 'word-break:break-all !important;overflow-wrap:break-word !important;white-space:pre-wrap;max-width:330px;width:330px;display:block;box-sizing:border-box;'
+      const innerStyle = 'word-break:break-all !important;overflow-wrap:break-word !important;white-space:pre-wrap;max-width:330px !important;box-sizing:border-box;'
       return `<div style="${style}"><div style="${innerStyle}">${this.letter.content}</div></div>`
     },
     plainContent() {
@@ -191,14 +191,14 @@ export default {
 
 .letter-content-area {
   position: absolute;
-  top: 15%;
-  left: 8%;
-  width: 310px;
-  bottom: 13%;
+  top: 12%;
+  left: 7%;
+  width: 330px;
+  bottom: 7%;
   z-index: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  max-width: 310px;
+  max-width: 330px;
   padding-bottom: 12px;
 }
 
@@ -230,14 +230,14 @@ export default {
 }
 
 .letter-body {
-  font-size: 20px;
+  font-size: 17px;
   color: #2D1B0E;
-  line-height: 1.8;
+  line-height: 1.65;
   white-space: pre-wrap;
   word-break: break-all !important;
   overflow-wrap: break-word !important;
-  max-width: 310px;
-  width: 310px;
+  max-width: 330px;
+  width: 330px;
   display: block;
   box-sizing: border-box;
 }

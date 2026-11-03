@@ -1705,14 +1705,14 @@ export default {
   /* 左边区域：正文 */
   .letter-content-area {
     position: absolute;
-    top: 15%;
-    left: 8%;
-    width: 310px;
-    bottom: 13%;
+    top: 12%;
+    left: 7%;
+    width: 330px;
+    bottom: 7%;
     z-index: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    max-width: 310px;
+    max-width: 330px;
     padding-bottom: 12px;
   }
 
@@ -1744,28 +1744,28 @@ export default {
   }
 
   .letter-body {
-    font-size: 20px;
+    font-size: 17px;
     color: #2D1B0E;
-    line-height: 1.8;
+    line-height: 1.65;
     white-space: pre-wrap;
     word-break: break-all !important;
     overflow-wrap: break-word !important;
-    max-width: 310px;
-    width: 310px;
+    max-width: 330px;
+    width: 330px;
     display: block;
     box-sizing: border-box;
   }
 
   .letter-body-text {
-    font-size: 20px;
+    font-size: 17px;
     color: #2D1B0E;
-    line-height: 1.8;
+    line-height: 1.65;
     white-space: pre-wrap;
     word-break: break-all;
     overflow-wrap: break-word;
     display: block;
-    width: 310px;
-    max-width: 310px;
+    width: 330px;
+    max-width: 330px;
     box-sizing: border-box;
   }
 
