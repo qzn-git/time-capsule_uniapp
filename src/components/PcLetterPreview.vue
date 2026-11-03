@@ -3,9 +3,7 @@
     <view class="preview-letter-card" @click.stop>
       <view class="preview-close-btn" @click="$emit('close')">✕</view>
       
-      <view class="letter-card-bg">
-        <image src="/static/lettercard.png" mode="aspectFill" class="letter-card-image" />
-      </view>
+      <view class="letter-card-bg"></view>
       
       <view class="letter-title-area">
         <text class="letter-title">{{ letter.title || '（标题）' }}</text>
@@ -130,7 +128,9 @@ export default {
 .preview-letter-card {
   position: relative;
   width: 780px;
-  height: 500px;
+  max-width: 92vw;
+  aspect-ratio: 1920 / 1272;
+  height: auto;
   border-radius: 8rpx;
   overflow: hidden;
   box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.2);
@@ -165,15 +165,13 @@ export default {
   position: absolute;
   top: 0;
   left: 0;
-  width: 100%;
-  height: 100%;
-  background: #FDF5E6;
-}
-
-.letter-card-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  right: 0;
+  bottom: 0;
+  background-color: #FDF5E6;
+  background-image: url('/static/lettercard.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .letter-title-area {
@@ -336,6 +334,7 @@ export default {
   .preview-letter-card {
     width: 100%;
     max-width: none;
+    aspect-ratio: auto;
     max-height: 90vh;
     border-radius: 24px 24px 0 0;
     box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
