@@ -120,10 +120,10 @@ export default {
 /* 精选标志 */
 .pc-featured-badge {
   position: absolute;
-  top: 13px;
-  right: 8px;
-  width: 40px;
-  height: 40px;
+  top: 10px;
+  right: 6px;
+  width: 54px;
+  height: 54px;
   z-index: 10;
 }
 
