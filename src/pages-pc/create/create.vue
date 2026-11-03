@@ -1708,11 +1708,12 @@ export default {
     top: 15%;
     left: 8%;
     width: 310px;
-    bottom: 20%;
+    bottom: 13%;
     z-index: 1;
     overflow-y: auto;
     overflow-x: hidden;
     max-width: 310px;
+    padding-bottom: 12px;
   }
 
   .letter-greeting {
@@ -1813,15 +1814,16 @@ export default {
   /* 右下角：落款区域 */
   .letter-signature-area {
     position: absolute;
-    bottom: 28%;
-    right: 18%;
+    bottom: 8%;
+    right: 6%;
     width: 240rpx;
-    z-index: 1;
+    z-index: 2;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-end;
     justify-content: center;
     gap: 4rpx;
+    text-align: right;
   }
 
   .signature-sender {
