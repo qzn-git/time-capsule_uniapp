@@ -1,3 +1,10 @@
 name = "time-capsule"
 compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
 pages_build_output_dir = "dist/build/h5"
+
+# D1 数据库（替代 CloudBase 云数据库）
+[[d1_databases]]
+binding = "DB"
+database_name = "time-capsule-db"
+database_id = "bee35336-f11f-48f2-a9d4-def0dd233b93"

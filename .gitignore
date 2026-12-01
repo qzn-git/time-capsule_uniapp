@@ -4,6 +4,14 @@ dist/
 build/
 .env
 .env.local
+.dev.vars
+.dev.vars.*
+# Pages Functions 生成物（源码在 cf-backend/functions/）
+/functions/
+# CloudBase 导出数据与生成的导入 SQL（含密码密文，绝不入库）
+/cf-backend/data/
+# wrangler 本地状态缓存
+/.wrangler/
 *.log
 .vscode/
 .idea/
@@ -13,3 +21,12 @@ __pycache__/
 coverage/
 
 .vercel
+/.alipay-sandbox.json
+.alipay-sandbox.json
+
+# 支付宝 AI 付 Skill 本地辅助产物（含轮询脚本、MCC 缓存、密钥/配置临时文件）
+.alipay_*.sh
+.mcc-tree.json
+.alipay-sign-*
+*.keytext
+.alipay-production.json

@@ -1,0 +1,24 @@
+# 时光信笺 · 定时发信触发器
+#
+# Pages Functions 没有 Cron Triggers，用 GitHub Actions 定时打 CF 后端端点。
+# 需在此仓库 Settings → Secrets and variables → Actions 中添加 secret：
+#   CRON_SECRET = 与 Pages 环境变量 CRON_SECRET 完全一致的值
+#
+# 业务按「日期」送达，15 分钟延迟可接受；端点幂等，重复触发不会重复发信。
+name: 时光信笺定时发信
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  process-due-letters:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 触发到期信笺发送
+        run: |
+          curl -fsS --retry 2 --max-time 30 \
+            -X POST 'https://time-capsule-2xz.pages.dev/api/cron/process-due' \
+            -H 'Content-Type: application/json' \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}"

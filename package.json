@@ -5,6 +5,9 @@
   "scripts": {
     "dev:h5": "uni",
     "build:h5": "uni build",
+    "cf:sync": "node cf-backend/scripts/sync.cjs",
+    "cf:dev": "npm run cf:sync && wrangler pages dev dist/build/h5 --local",
+    "cf:deploy": "npm run cf:sync && wrangler pages deploy dist/build/h5 --project-name time-capsule --commit-dirty=true",
     "dev:mp-weixin": "uni -p mp-weixin",
     "build:mp-weixin": "uni build -p mp-weixin",
     "dev:app": "uni -p app",

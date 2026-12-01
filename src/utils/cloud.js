@@ -15,8 +15,21 @@ import cloudbase from '@cloudbase/js-sdk'
 
 // ===== 开关与配置 =====
 // true  = 走本地 mockBackend（无需云端，页面不崩，便于开发/演示）
-// false = 走腾讯云开发 CloudBase（需先 npm i @cloudbase/js-sdk 并填 env）
+// false = 走真实后端
 export const DEV_USE_MOCK = false
+
+// 后端通道开关：
+//   false = 腾讯云开发 CloudBase（当前线上，续费期内保持不动）
+//   true  = Cloudflare Pages Functions（cf-backend/，数据迁移完成后改为 true 并重新构建部署）
+// 页面 / store 全部只调本文件，所以切换不会影响任何业务代码。
+export const USE_CF_BACKEND = false
+const CF_TOKEN_KEY = 'tc_cf_jwt'
+function cfToken() {
+  try { return localStorage.getItem(CF_TOKEN_KEY) || '' } catch (e) { return '' }
+}
+export function clearCfToken() {
+  try { localStorage.removeItem(CF_TOKEN_KEY) } catch (e) { /* ignore */ }
+}
 
 // 真实模式配置（DEV_USE_MOCK=false 时生效）
 export const CLOUDBASE_ENV = 'cloudbase-0-d7ghzi8wb5fe7532e'
@@ -28,7 +41,8 @@ let _inited = false
 // ===== 初始化 =====
 export async function initCloud() {
   if (_inited) return _app
-  if (DEV_USE_MOCK) {
+  if (DEV_USE_MOCK || USE_CF_BACKEND) {
+    // CF 通道不需要 SDK 会话：身份靠 signInWithTicket 存的 JWT
     _inited = true
     return null
   }
@@ -65,6 +79,32 @@ export async function callFunction(name, data = {}) {
     return handleMock(name, data)
   }
   if (!_app) await initCloud()
+  // ---- CF Pages Functions 通道 ----
+  if (USE_CF_BACKEND) {
+    const headers = { 'Content-Type': 'application/json' }
+    const token = cfToken()
+    if (token) headers.Authorization = 'Bearer ' + token
+    let res
+    try {
+      res = await fetch('/api', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ action: name, ...data })
+      })
+    } catch (e) {
+      throw new Error('连接后端失败：' + (e && e.message ? e.message : String(e)))
+    }
+    const text = await res.text()
+    let result
+    try { result = JSON.parse(text) } catch (e) { result = text }
+    if (result && typeof result === 'object' && result.ok === false) {
+      const err = new Error(result.error || '请求失败')
+      if (result.code) err.code = result.code
+      throw err
+    }
+    return result
+  }
+  // ---- CloudBase 通道（原逻辑不变）----
   let res
   try {
     res = await _app.callFunction({ name: 'api', data: { action: name, ...data } })
@@ -101,6 +141,11 @@ export async function callFunction(name, data = {}) {
 // 之后所有 callFunction 都会自动携带该用户身份（getWXContext().UID）。
 export async function signInWithTicket(ticket) {
   if (DEV_USE_MOCK) return
+  if (USE_CF_BACKEND) {
+    // CF 版：ticket 就是 JWT，存在本地并随每个请求以 Bearer 发送
+    try { localStorage.setItem(CF_TOKEN_KEY, ticket) } catch (e) { /* ignore */ }
+    return
+  }
   if (!_app) await initCloud()
   await _app.auth().customAuthProvider().signInWithTicket(ticket)
 }
@@ -118,6 +163,10 @@ export async function bindCurrentUser(payload) {
 export async function uploadFile(cloudPath, filePath) {
   if (DEV_USE_MOCK) {
     return { fileID: 'mock://' + cloudPath }
+  }
+  if (USE_CF_BACKEND) {
+    // 原项目 uploadFile 定义后从未实际调用，CF 版暂不接 R2；如后续需要可接 R2 put。
+    return { fileID: 'cf://' + cloudPath }
   }
   if (!_app) await initCloud()
   return _app.uploadFile({ cloudPath, filePath })
@@ -140,6 +189,13 @@ export function isMockMode() {
 // 用法：浏览器 Console → __tcDebug().then(r=>console.log(r))
 // ============================================================
 export async function __tcDebug() {
+  if (USE_CF_BACKEND) {
+    const out = { step: ['cf-backend'], client: {}, server: {} }
+    out.client.hasJwt = !!cfToken()
+    try { out.server.debugCtx = await callFunction('debugCtx') } catch (e) { out.server.err = String(e) }
+    console.log('===== __tcDebug (CF) =====', JSON.stringify(out, null, 2))
+    return out
+  }
   const out = { step: [], client: {}, server: {} }
   // 统一抓错：尽量把各种形态的错误都留下来（Error / 字符串 / 普通对象）
   const capture = (e) => ({
