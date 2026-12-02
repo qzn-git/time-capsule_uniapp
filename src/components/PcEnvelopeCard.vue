@@ -192,7 +192,7 @@ export default {
   width: 100%;
   height: 100%;
   background-color: transparent;
-  background-image: url('../../../static/wax-seal.png');
+  background-image: url('/static/wax-seal.png');
   background-repeat: no-repeat;
   background-position: center center;
   background-size: contain;
@@ -212,7 +212,7 @@ export default {
   width: 100%;
   height: 100%;
   background-color: transparent;
-  background-image: url('../../../static/wax-seal-crack.png');
+  background-image: url('/static/wax-seal-crack.png');
   background-repeat: no-repeat;
   background-position: center center;
   background-size: contain;
