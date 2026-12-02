@@ -349,6 +349,23 @@ SMTP_HOST / SMTP_PORT / SMTP_SECURE / SMTP_USER / SMTP_PASS = <已在本地 .dev
 构建注意：本机 safe-delete shim（NODE_OPTIONS 注入）会拦截 uni build 的清目录操作，
 构建时需临时 `NODE_OPTIONS= npm run build:h5`，完成后还原 vite.config.js。
 
+### 12.4.1 支付宝打赏 invalid-signature 修复（2026-12-02 15:00）
+切流后用户打赏报 `invalid-signature`（支付宝页面「调试错误」）。两处根因：
+
+1. **表单参数双份**：旧实现把参数全放 form action 的 query，同时 body 里又放一个 HTML 转义的
+   `biz_content` → 支付宝收到两份 `biz_content`，验签串取到 `&quot;` 字面量。
+   修复：仿官方 `sdk.pageExec`，action 保持干净的 `gateway.do`，所有参数（含 sign）只放 hidden input。
+2. **签名串漏了 sign_type**（真正致命）：`sortingString` 错误地排除了 `sign_type`。
+   查 `alipay-sdk/dist/commonjs/util.js` 的 `sign()`：`signParams` 含 `signType`，
+   签名串**包含** `sign_type=RSA2`；支付宝网关报错页展示的验签串也含它。
+   修复：`sortingString` 默认保留 `sign_type`（仅剔除 sign）；`verifyNotify` 仿 SDK
+   保留/剔除两种都验一次，兼容历史回调。
+
+**验证方法**（很实用）：生成表单后用 Node 解析 hidden input，模拟浏览器 POST 到
+`https://openapi.alipay.com/gateway.do`；修复前返回错误页（invalid-signature），
+修复后返回 **HTTP 302 → `unitradeprod.alipay.com/appAssign.htm`**（正常跳收银台）。
+脚本：`C:/tcdeploy/test-alipay-gateway.cjs`（敏感值不打印）。
+
 ### 12.5 回退
 把 `USE_CF_BACKEND` 改回 `false`，重新构建部署即可回到 CloudBase 通道
 （或直接在 CF Dashboard → Pages → Deployments 把切流前的版本 Promote to production）。

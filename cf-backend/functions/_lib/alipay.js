@@ -4,7 +4,9 @@
 // 原实现依赖 alipay-sdk，内部用 node:crypto 的 createSign/createVerify，
 // Workers 运行时不可用。这里用 WebCrypto 的 RSASSA-PKCS1-v1_5 + SHA-256
 // 重新实现 RSA2 签名/验签，协议细节与官方一致：
-//   - 待签名串：所有非空业务/公共参数（剔除 sign、sign_type）按 key 字典序拼 k=v&k=v
+//   - 待签名串：所有非空业务/公共参数（仅剔除 sign，保留 sign_type）按 key 字典序拼 k=v&k=v
+//     注意：alipay-sdk 官方 sign() 把 signType 放进 signParams 一起签名，
+//     支付宝网关验签串也含 sign_type=RSA2；排除 sign_type 会验签失败。
 //   - RSA2 = SHA256withRSA（PKCS#1 v1.5 填充）
 //
 // 环境变量：
@@ -102,9 +104,13 @@ async function importPublicKey() {
 
 // ---------- 签名 / 验签 ----------
 
-function sortingString(params) {
+// 生成支付宝待签名串：按 key 字典序拼 k=v&k=v，剔除 sign 与空值。
+// 默认保留 sign_type（与 alipay-sdk 官方 sign() 一致，下单签名必须如此）；
+// 验签时可传 excludeSignType=true 再试一次，兼容历史上自行删掉 sign_type 的回调。
+function sortingString(params, excludeSignType = false) {
   return Object.keys(params)
-    .filter(k => k !== 'sign' && k !== 'sign_type' && params[k] !== undefined && params[k] !== null && String(params[k]) !== '')
+    .filter(k => k !== 'sign' && !(excludeSignType && k === 'sign_type')
+      && params[k] !== undefined && params[k] !== null && String(params[k]) !== '')
     .sort()
     .map(k => k + '=' + params[k])
     .join('&')
@@ -128,7 +134,13 @@ export async function verifyNotify(params) {
   }
   try {
     const key = await importPublicKey()
-    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, sigBytes, utf8(content))
+    // 与 alipay-sdk checkNotifySignV2 一致：先按含 sign_type 的串验，再按不含的验一次
+    if (await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, sigBytes, utf8(content))) return true
+    const alt = sortingString(params, true)
+    if (alt !== content) {
+      return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, sigBytes, utf8(alt))
+    }
+    return false
   } catch (e) {
     return false
   }
@@ -196,13 +208,18 @@ export async function createPagePay({ outTradeNo, totalAmount, subject, returnUr
   if (notifyUrl) extra.notify_url = notifyUrl
   const params = await buildCommonParams('alipay.trade.page.pay', biz, extra)
 
-  const query = Object.keys(params)
-    .map(k => encodeURIComponent(k) + '=' + encodeURIComponent(params[k]))
-    .join('&')
-
-  const html = '<form name="punchout_form" method="post" action="' + GATEWAY + '?' + query + '" '
+  // 官方 pageExec 标准格式：所有参数（含 sign）只放 POST body 的 hidden input，
+  // action 保持干净的 gateway 地址，不带 query。
+  // 旧实现把参数塞进 action query 的同时又在 body 放 biz_content，导致
+  // 支付宝收到两份 biz_content（query 的 JSON + body 的 HTML 实体字面量），
+  // 验签字符串与签名时不一致 → invalid-signature。
+  let inputs = ''
+  for (const k of Object.keys(params)) {
+    inputs += '<input type="hidden" name="' + k + '" value="' + escapeAttr(params[k]) + '">'
+  }
+  const html = '<form id="alipaysubmit" name="punchout_form" method="post" action="' + GATEWAY + '" '
     + 'accept-charset="utf-8" style="display:none">'
-    + '<input type="hidden" name="biz_content" value="' + escapeAttr(JSON.stringify(biz)) + '">'
+    + inputs
     + '<input type="submit" value="立即支付" style="display:none">'
     + '</form>'
     + '<script>document.forms["punchout_form"].submit();</script>'
