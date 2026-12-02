@@ -19,10 +19,10 @@ import cloudbase from '@cloudbase/js-sdk'
 export const DEV_USE_MOCK = false
 
 // 后端通道开关：
-//   false = 腾讯云开发 CloudBase（当前线上，续费期内保持不动）
-//   true  = Cloudflare Pages Functions（cf-backend/，数据迁移完成后改为 true 并重新构建部署）
+//   false = 腾讯云开发 CloudBase（保留不删，随时可回退）
+//   true  = Cloudflare Pages Functions（cf-backend/，2026-12-02 已切流）
 // 页面 / store 全部只调本文件，所以切换不会影响任何业务代码。
-export const USE_CF_BACKEND = false
+export const USE_CF_BACKEND = true
 const CF_TOKEN_KEY = 'tc_cf_jwt'
 function cfToken() {
   try { return localStorage.getItem(CF_TOKEN_KEY) || '' } catch (e) { return '' }

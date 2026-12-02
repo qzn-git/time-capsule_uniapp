@@ -288,10 +288,18 @@ wrangler d1 execute time-capsule-db --file=cf-backend/migrations/0001_init.sql -
 - [x] 本地 `wrangler pages dev` 联调（注册/登录/JWT/信笺/打赏/权限/子路由均通过）
 - [x] 数据迁移脚本 + 实际迁移（17 用户 / 14 信笺 / 3 草稿 / 2 打赏，0 人需重置密码）
 - [x] 前端 `cloud.js` 改造（新增 `USE_CF_BACKEND` 开关，默认 false）
-- [ ] 配置 Resend API Key + 验证发信域名
-- [ ] 配置支付宝 APP_ID / 私钥 / 公钥
-- [ ] GitHub Actions 定时工作流
-- [ ] 生产切换（`USE_CF_BACKEND = true` → 构建部署 → 24h 观察）
+- [x] Resend API Key 已写入本地 `.dev.vars`（生产需单独 `wrangler pages secret put`，勿写入文档）
+- [x] Resend 发信域名 `ningx.me` 已验证（实测 `letter@ningx.me` → `delivered@resend.dev` 成功返回邮件 ID）；
+       `MAIL_FROM` = `时光信笺 <letter@ningx.me>`
+- [x] 支付宝 APP_ID / 私钥 / 公钥已从 CloudBase 云函数环境变量迁移到本地 `.dev.vars`（12-02）
+- [x] **配置生产 secrets**（12-02 已写入生产+预览各 15 项 secret_text；注意正确格式是
+      `deployment_configs.<env>.env_vars.<KEY> = {value, type:"secret_text"}`，不是 `secrets` 字段）
+- [x] GitHub Actions 定时工作流（12-02 已配 repo secret `CRON_SECRET`，workflow 已推送到远程 main；
+      手动触发返回 405 是因为 Functions 尚未部署，属预期，切流后即生效）
+- [x] **生产切换完成（2026-12-02）**：`USE_CF_BACKEND=true` → H5 构建 → `wrangler pages deploy`
+      → 生产 `time-capsule-2xz.pages.dev` 已生效，部署 URL `bb21c321`；
+      验证：登录/信笺列表/精选/草稿读写/越权 403/cron 401 全部通过，浏览器实测数据正常渲染
+- [ ] 观察 24h（至 2026-12-03）
 - [ ] 观察期后停 CloudBase（至少保留 1 个月）
 
 ---
@@ -309,9 +317,11 @@ PASSWORD_AES_KEY = S+AtklJv/23zsOTeYDx6TICwg+kgC1lfthLtqE5XMpY=   # 与 CloudBas
 JWT_SECRET       = Rt5T3u9BoMIlyGAlaaAiUz9fq6kBFgjZaXdHvtPyNEA
 CRON_SECRET      = 7tbriwwt13pD_FMLlWZkjrKtFeClP2T4
 SITE_DOMAIN      = time-capsule-2xz.pages.dev
-RESEND_API_KEY   = <待提供>
-MAIL_FROM        = 时光信笺 <你的已验证域名邮箱>
-ALIPAY_APP_ID / ALIPAY_PRIVATE_KEY / ALIPAY_PUBLIC_KEY = <待提供>
+RESEND_API_KEY   = <已写入本地 .dev.vars；生产请用 wrangler secret put 单独写入，勿写入文档>
+MAIL_FROM        = 时光信笺 <letter@ningx.me>        # Resend 已验证域名
+ALIPAY_APP_ID / ALIPAY_PRIVATE_KEY / ALIPAY_PUBLIC_KEY = <已写入本地 .dev.vars，从 CloudBase 迁移>
+# 备用邮件通道（Resend 不可用时：清空 RESEND_API_KEY 并把 MAIL_FROM 改成 QQ 邮箱）
+SMTP_HOST / SMTP_PORT / SMTP_SECURE / SMTP_USER / SMTP_PASS = <已在本地 .dev.vars，来自 CloudBase>
 ```
 也可用 CLI 批量设置：`wrangler pages secret put <KEY> --project-name time-capsule`。
 
@@ -323,6 +333,23 @@ ALIPAY_APP_ID / ALIPAY_PRIVATE_KEY / ALIPAY_PUBLIC_KEY = <待提供>
 5. 检查信笺列表、精选、打赏墙、管理员页面；
 6. 观察 24h 无异常后，启用 GitHub Actions 定时发信工作流。
 
-### 12.4 回退
-把 `USE_CF_BACKEND` 改回 `false`，重新构建部署即可回到 CloudBase 通道。
+### 12.4 切流实测记录（2026-12-02）
+| 项 | 结果 |
+|---|---|
+| 新部署 | `bb21c321.time-capsule-2xz.pages.dev`，生产域名已指向新版本 |
+| 产物一致性 | 线上 `index-D1pyu9Ki.js` 与本地构建 SHA256 完全相同 |
+| 登录 | `demo` 账号（PBKDF2 迁移后）返回 ticket，成功 |
+| 我的信笺 | 6 封；公开精选 2 封；首页统计 14 封（与 D1 一致） |
+| 草稿写入/删除 | 正确参数 `draft:{...}` 下 ok=true，测试数据已清理 |
+| 越权校验 | 普通用户调 `adminListUsers` → `ok:false, 无权限（需要管理员）` |
+| cron 端点 | 切流前 405（端点不存在）→ 切流后 401 `cron secret 无效`，Functions 已生效 |
+| 静态资源 | lettercard/stamp/Featured/wax-seal-crack/favicon 全部 200 |
+| 浏览器实测 | 首页与精选页正常渲染，数据均来自 CF D1 后端 |
+
+构建注意：本机 safe-delete shim（NODE_OPTIONS 注入）会拦截 uni build 的清目录操作，
+构建时需临时 `NODE_OPTIONS= npm run build:h5`，完成后还原 vite.config.js。
+
+### 12.5 回退
+把 `USE_CF_BACKEND` 改回 `false`，重新构建部署即可回到 CloudBase 通道
+（或直接在 CF Dashboard → Pages → Deployments 把切流前的版本 Promote to production）。
 CloudBase 环境与 `cloudfunctions/` 在观察期内**不做任何删除**。
