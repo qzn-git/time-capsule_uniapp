@@ -79,25 +79,37 @@
     </view>
 
     <TabBar current="public"></TabBar>
+
+    <!-- 浮动打赏按钮 -->
+    <view class="tip-fab" @tap="openTip">
+      <text class="tip-fab-heart">♥</text>
+      <text class="tip-fab-text">打赏</text>
+    </view>
+
+    <TipModal></TipModal>
   </view>
 </template>
 
 <script>
 import { useLettersStore } from '@/store/letters.js'
+import { useTipStore } from '@/store/tip.js'
 import { formatDateShort, getCountdown, getStatusText } from '@/utils/util.js'
 import TabBar from '@/components/TabBar.vue'
+import TipModal from '@/components/TipModal.vue'
 
 export default {
   name: 'PublicLetters',
   components: {
-    TabBar
+    TabBar,
+    TipModal
   },
   data() {
     return {
       publicLetters: [],
       loading: true,
       showPreviewModal: false,
-      previewLetter: null
+      previewLetter: null,
+      tipStore: useTipStore()
     }
   },
   onShow() {
@@ -153,6 +165,9 @@ export default {
     },
     goBack() {
       uni.navigateBack()
+    },
+    openTip() {
+      this.tipStore.open()
     }
   }
 }
@@ -508,5 +523,34 @@ export default {
 .empty-sub {
   font-size: 28rpx;
   color: #8B7355;
+}
+
+/* 浮动打赏按钮 */
+.tip-fab {
+  position: fixed;
+  right: 32rpx;
+  bottom: 160rpx;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #D4763C, #C4564A);
+  color: #fff;
+  box-shadow: 0 8rpx 24rpx rgba(212, 118, 60, 0.4);
+  cursor: pointer;
+}
+
+.tip-fab-heart {
+  font-size: 36rpx;
+  line-height: 1;
+}
+
+.tip-fab-text {
+  font-size: 22rpx;
+  margin-top: 4rpx;
 }
 </style>

@@ -42,6 +42,12 @@
           <text class="menu-text">我的草稿</text>
           <text class="menu-arrow">›</text>
         </view>
+        <view class="menu-divider" v-if="!user.isAdmin"></view>
+        <view class="menu-item tip" @tap="openTip">
+          <text class="menu-icon">💝</text>
+          <text class="menu-text">支持作者（打赏）</text>
+          <text class="menu-arrow">›</text>
+        </view>
         <view class="menu-divider"></view>
         <view class="menu-item" @tap="clearData">
           <text class="menu-icon">🗑️</text>
@@ -191,19 +197,24 @@
     </view>
 
     <TabBar current="mine"></TabBar>
+
+    <TipModal></TipModal>
   </view>
 </template>
 
 <script>
 import { loadLetters, loadUser, saveUser, deleteLetter, createLetter, MOCK_LETTERS } from '@/utils/storage.js'
 import { useUserStore } from '@/store/user.js'
+import { useTipStore } from '@/store/tip.js'
 import TabBar from '@/components/TabBar.vue'
+import TipModal from '@/components/TipModal.vue'
 
 const MOCK_PREFIX = 'mock_'
 
 export default {
   components: {
-    TabBar
+    TabBar,
+    TipModal
   },
   data() {
     return {
@@ -212,6 +223,7 @@ export default {
         avatarUrl: '',
         hasLogin: false
       },
+      tipStore: useTipStore(),
       stats: {
         total: 0,
         sealed: 0,
@@ -506,6 +518,9 @@ export default {
         url: '/pages/drafts/drafts'
       })
     },
+    openTip() {
+      this.tipStore.open()
+    },
     async clearData() {
       uni.showModal({
         title: '确认清除',
@@ -577,4 +592,8 @@ export default {
 </script>
 
 <style scoped>
+.menu-item.tip .menu-text {
+  color: #D4763C;
+  font-weight: 600;
+}
 </style>

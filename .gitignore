@@ -30,3 +30,13 @@ coverage/
 .alipay-sign-*
 *.keytext
 .alipay-production.json
+
+# 本地工作记录与临时验证产物（含本机凭证路径/临时脚本，不上库）
+/.workbuddy/
+/_live_check/
+/cloudfunctions/_live_check/
+/_verify_aes.cjs
+/_worker.bundle
+*.bak
+/sandbox-pay.html
+/scripts/sandbox-pay.cjs

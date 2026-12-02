@@ -5,18 +5,38 @@
       <view class="pc-footer-brand">
         <text class="pc-footer-logo">✉ 时光信笺</text>
         <p>让每一段值得被记住的情感<br>都能穿越时间，在最重要的时刻准时抵达。</p>
+        <view class="pc-footer-tip" @click="openTip">
+          <text class="pc-footer-tip-heart">♥</text> 支持作者
+        </view>
       </view>
       <view class="pc-footer-meta">
         <text>时光信笺 · 给未来写一封信</text>
       </view>
     </view>
   </footer>
+  <TipModal></TipModal>
   <!-- #endif -->
 </template>
 
 <script>
+import { useTipStore } from '@/store/tip.js'
+import TipModal from '@/components/TipModal.vue'
+
 export default {
-  name: 'PcFooter'
+  name: 'PcFooter',
+  components: {
+    TipModal
+  },
+  data() {
+    return {
+      tipStore: useTipStore()
+    }
+  },
+  methods: {
+    openTip() {
+      this.tipStore.open()
+    }
+  }
 }
 </script>
 
@@ -57,6 +77,30 @@ export default {
   max-width: 420px;
   margin: 0 auto;
   line-height: 1.7;
+}
+
+.pc-footer-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+  padding: 8px 22px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(212, 118, 60, 0.5);
+  border-radius: 100px;
+  font-size: 0.9rem;
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.pc-footer-tip:hover {
+  background: rgba(212, 118, 60, 0.25);
+  border-color: rgba(212, 118, 60, 0.9);
+}
+
+.pc-footer-tip-heart {
+  color: #FF8A80;
 }
 
 .pc-footer-qr {

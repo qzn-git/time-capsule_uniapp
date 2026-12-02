@@ -19,7 +19,8 @@ const state = {
   users: clone(MOCK_USERS).map(u => ({ ...u, password: hashPwd(u.password || '') })),
   letters: clone(MOCK_LETTERS),
   drafts: {}, // uid -> [draft]
-  smsCodes: {} // phone -> { code, expireAt }
+  smsCodes: {}, // phone -> { code, expireAt }
+  tips: [] // 打赏记录（公开，支持匿名）
 }
 
 // ---- 工具 ----
@@ -117,6 +118,30 @@ export async function handleMock(name, data = {}) {
       return mockSaveDraft(data)
     case 'deleteDraft':
       return mockDeleteDraft(data)
+
+    // -------- 打赏 --------
+    case 'createTip':
+      return mockCreateTip(data)
+    case 'getTipSummary':
+      return mockGetTipSummary(data)
+    case 'listTips':
+      return mockListTips(data)
+
+    // -------- 支付宝网页支付 --------
+    case 'createAlipayOrder':
+      return mockCreateAlipayOrder(data)
+    case 'alipayNotify':
+      return mockAlipayNotify(data)
+    case 'alipayReturn':
+      return mockAlipayReturn(data)
+    case 'queryAlipayOrder':
+      return mockQueryAlipayOrder(data)
+    case 'refundAlipayOrder':
+      return mockRefundAlipayOrder(data)
+    case 'queryAlipayRefund':
+      return mockQueryAlipayRefund(data)
+    case 'closeAlipayOrder':
+      return mockCloseAlipayOrder(data)
 
     default:
       throw new Error('mock: unknown function ' + name)
@@ -397,4 +422,153 @@ function mockAdminBatchStatus({ userIds = [], status }) {
     }
   })
   return { count }
+}
+
+// -------- 打赏 --------
+function mockCreateTip({ amount, message, anonymous, letterId, platform, uid } = {}) {
+  const amt = Number(amount)
+  if (!amt || isNaN(amt) || amt <= 0) throw new Error('打赏金额必须大于 0')
+  if (amt > 100000) throw new Error('单笔打赏金额过大（上限 ¥100000）')
+  const rounded = Math.round(amt * 100) / 100
+  const u = uid ? findUserById(uid) : null
+  const tip = {
+    _id: genId('tip'),
+    userId: u ? u._id : null,
+    nickName: u ? (u.nickName || '匿名') : null,
+    amount: rounded,
+    message: String(message || '').slice(0, 200),
+    anonymous: !!anonymous,
+    letterId: letterId || null,
+    platform: platform === 'alipay' ? 'alipay' : 'wechat',
+    status: 'recorded',
+    createdAt: nowISO()
+  }
+  state.tips.unshift(tip)
+  return { tip: { _id: tip._id, amount: tip.amount } }
+}
+
+function mockGetTipSummary() {
+  const totalAmount = state.tips.reduce((s, t) => s + (Number(t.amount) || 0), 0)
+  const recent = state.tips
+    .slice()
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 20)
+    .map(t => ({
+      _id: t._id,
+      amount: t.amount,
+      message: t.message || '',
+      nickName: t.anonymous ? '匿名' : (t.nickName || '匿名'),
+      anonymous: t.anonymous,
+      createdAt: t.createdAt
+    }))
+  return {
+    totalAmount: Math.round(totalAmount * 100) / 100,
+    totalCount: state.tips.length,
+    recent
+  }
+}
+
+function mockListTips({ page = 1, pageSize = 20 } = {}) {
+  const all = state.tips
+    .slice()
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+  const total = all.length
+  const size = Math.min(Math.max(parseInt(pageSize, 10) || 20, 1), 100)
+  const start = (Math.max(parseInt(page, 10) || 1, 1) - 1) * size
+  const paged = all.slice(start, start + size).map(t => ({
+    _id: t._id,
+    userId: t.userId,
+    nickName: t.anonymous ? '匿名' : (t.nickName || '匿名'),
+    amount: t.amount,
+    message: t.message || '',
+    anonymous: t.anonymous,
+    platform: t.platform,
+    letterId: t.letterId,
+    createdAt: t.createdAt
+  }))
+  return { tips: paged, total }
+}
+
+// -------- 支付宝网页支付（mock）--------
+// paymentHtml 带 data-mock-pay 标记：前端检测到后不跳转真实收银台，改走本地模拟付款。
+function mockCreateAlipayOrder({ amount, message, anonymous, letterId, uid } = {}) {
+  const amt = Number(amount)
+  if (!amt || isNaN(amt) || amt <= 0) throw new Error('打赏金额必须大于 0')
+  if (amt > 100000) throw new Error('单笔打赏金额过大（上限 ¥100000）')
+  const rounded = Math.round(amt * 100) / 100
+  const u = uid ? findUserById(uid) : null
+  const outTradeNo = 'TIP' + Date.now() + String(Math.floor(Math.random() * 1000)).padStart(3, '0')
+  const tip = {
+    _id: genId('tip'),
+    userId: u ? u._id : null,
+    nickName: u ? (u.nickName || '匿名') : null,
+    amount: rounded,
+    message: String(message || '').slice(0, 200),
+    anonymous: !!anonymous,
+    letterId: letterId || null,
+    platform: 'alipay',
+    outTradeNo,
+    status: 'pending',
+    createdAt: nowISO()
+  }
+  state.tips.unshift(tip)
+  return {
+    outTradeNo,
+    paymentHtml: '<div data-mock-pay="1" data-out-trade-no="' + outTradeNo + '">mock sandbox cashier</div>',
+    amount: rounded,
+    mock: true
+  }
+}
+
+function mockAlipayNotify({ outTradeNo, out_trade_no } = {}) {
+  const no = outTradeNo || out_trade_no
+  const t = state.tips.find(x => x.outTradeNo === no)
+  if (!t) return 'fail'
+  if (t.status !== 'paid') {
+    t.status = 'paid'
+    t.paidAt = nowISO()
+  }
+  return 'success'
+}
+
+function mockAlipayReturn() {
+  // 同步回跳结果页由前端静态页 /static/pay-result.html 承担
+  return { ok: true }
+}
+
+function mockQueryAlipayOrder({ outTradeNo } = {}) {
+  const t = state.tips.find(x => x.outTradeNo === outTradeNo)
+  if (!t) return { outTradeNo, status: 'unknown', tradeStatus: '', paid: false }
+  const paid = t.status === 'paid'
+  return {
+    outTradeNo,
+    status: paid ? 'paid' : 'pending',
+    tradeStatus: paid ? 'TRADE_SUCCESS' : 'WAIT_BUYER_PAY',
+    paid,
+    amount: t.amount,
+    tradeNo: t.tradeNo || null
+  }
+}
+
+function mockRefundAlipayOrder({ outTradeNo, refundAmount, outRequestNo } = {}) {
+  const t = state.tips.find(x => x.outTradeNo === outTradeNo)
+  if (!t || t.status !== 'paid') throw new Error('订单不存在或尚未支付')
+  return {
+    outTradeNo,
+    outRequestNo: String(outRequestNo || ('RF' + Date.now())),
+    fundChange: 'Y',
+    code: '10000',
+    needQuery: false,
+    mock: true
+  }
+}
+
+function mockQueryAlipayRefund({ outTradeNo, outRequestNo } = {}) {
+  return { outTradeNo, outRequestNo, refundStatus: 'REFUND_SUCCESS', success: true, amount: null, mock: true }
+}
+
+function mockCloseAlipayOrder({ outTradeNo } = {}) {
+  const t = state.tips.find(x => x.outTradeNo === outTradeNo)
+  if (t && t.status === 'pending') t.status = 'closed'
+  return { outTradeNo, code: '10000', msg: '', mock: true }
 }

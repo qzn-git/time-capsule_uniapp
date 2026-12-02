@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>支付结果 · 时光信笺</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fbf7f0;
+    color: #2D1B0E;
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 24px;
+  }
+  .card {
+    width: min(92vw, 520px);
+    background: #fffdf8;
+    border: 1px solid rgba(45, 27, 14, .08);
+    border-radius: 20px;
+    box-shadow: 0 18px 48px rgba(45, 27, 14, .10);
+    padding: 36px 32px 30px;
+    text-align: center;
+  }
+  .logo { font-size: 15px; color: #8B7355; letter-spacing: 1px; margin-bottom: 22px; }
+  .icon { font-size: 52px; line-height: 1; margin-bottom: 12px; }
+  h1 { font-size: 22px; margin: 0 0 10px; font-weight: 800; }
+  .desc { font-size: 14px; color: #6B5E52; line-height: 1.75; margin: 0 0 18px; }
+  .order {
+    background: #faf6ee;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #8B7355;
+    word-break: break-all;
+    margin-bottom: 18px;
+  }
+  .notice {
+    font-size: 12px;
+    color: #B0A091;
+    line-height: 1.7;
+    border-top: 1px solid rgba(45, 27, 14, .08);
+    padding-top: 16px;
+    margin-bottom: 22px;
+  }
+  .btn {
+    display: inline-block;
+    width: 100%;
+    padding: 14px 0;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #D4763C, #C4564A);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: opacity .2s;
+  }
+  .btn:hover { opacity: .88; }
+  .foot { margin-top: 14px; font-size: 12px; color: #B0A091; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">✉ 时光信笺 · 支付结果</div>
+    <div class="icon" id="icon">⏳</div>
+    <h1 id="title">正在确认支付结果…</h1>
+    <p class="desc" id="desc">我们正在等待服务端确认这笔订单的最终状态。</p>
+    <div class="order" id="order">未检测到订单信息</div>
+    <div class="notice">
+      本页面为支付宝同步回跳结果页，仅作支付流程提示。<br>
+      前台页面或回跳参数<strong>不是支付成功依据</strong>，最终结果以验签通过的服务端异步通知或交易查询结果为准。
+    </div>
+    <a class="btn" id="back" href="/">返回站点查看支付结果</a>
+    <div class="foot" id="foot">即将自动返回时光信笺…</div>
+  </div>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var outTradeNo = qs.get('out_trade_no') || qs.get('outTradeNo') || '';
+  var tradeStatus = qs.get('trade_status') || '';
+  var hasOrder = !!outTradeNo;
+
+  var icon = document.getElementById('icon');
+  var title = document.getElementById('title');
+  var desc = document.getElementById('desc');
+  var order = document.getElementById('order');
+  var back = document.getElementById('back');
+  var foot = document.getElementById('foot');
+
+  if (!hasOrder) {
+    // 无订单上下文：安全的中性状态（不做任何支付成功判定）
+    icon.textContent = '✉';
+    title.textContent = '支付结果查询';
+    desc.textContent = '本页面用于展示支付宝网页支付的回跳结果。请从站点内的打赏入口发起支付。';
+    order.textContent = '暂无订单上下文';
+    foot.textContent = '你可以随时返回站点';
+  } else {
+    order.textContent = '订单号：' + outTradeNo + (tradeStatus ? '　|　状态：' + tradeStatus : '');
+    // 只做中性提示，不据回跳参数认定付款成功
+    desc.textContent = '已收到支付流程的返回信息，站点会向服务端查询这笔订单的真实状态后更新感谢墙。';
+  }
+
+  // 把订单号透传给站点，前端据此主动调用交易查询（补偿查询）
+  var target = '/?tip_out_trade_no=' + encodeURIComponent(outTradeNo);
+  back.setAttribute('href', target);
+
+  if (hasOrder) {
+    var left = 8;
+    var timer = setInterval(function () {
+      left -= 1;
+      foot.textContent = left + ' 秒后自动返回时光信笺…';
+      if (left <= 0) {
+        clearInterval(timer);
+        location.href = target;
+      }
+    }, 1000);
+  }
+})();
+</script>
+</body>
+</html>

@@ -50,7 +50,8 @@ const COL = {
   users: 'users',
   letters: 'letters',
   drafts: 'drafts',
-  smsCodes: 'smsCodes'
+  smsCodes: 'smsCodes',
+  tips: 'tips'
 };
 
 // SCF 容器上下文（同步，含 TCB_UUID/WX_OPENID/...）。无参数走 process.env。

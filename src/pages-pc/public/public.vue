@@ -39,6 +39,12 @@
 
     <PcFooter></PcFooter>
 
+    <!-- 浮动打赏按钮 -->
+    <view class="tip-fab" @click="openTip">
+      <text class="tip-fab-heart">♥</text>
+      <text class="tip-fab-text">打赏</text>
+    </view>
+
     <!-- 信笺预览弹窗 -->
     <PcLetterPreview
       :visible="showPreviewModal"
@@ -58,6 +64,7 @@ import PcFooter from '@/components/PcFooter.vue'
 import DynamicBackground from '@/components/DynamicBackground.vue'
 import PcEnvelopeCard from '@/components/PcEnvelopeCard.vue'
 import PcLetterPreview from '@/components/PcLetterPreview.vue'
+import { useTipStore } from '@/store/tip.js'
 
 export default {
   name: 'PublicLetters',
@@ -75,7 +82,8 @@ export default {
       showPreviewModal: false,
       previewLetter: null,
       currentTheme: 'warm',
-      isAdmin: false
+      isAdmin: false,
+      tipStore: useTipStore()
     }
   },
   computed: {},
@@ -174,6 +182,9 @@ export default {
       uni.navigateTo({
         url: '/pages-pc/create/create'
       })
+    },
+    openTip() {
+      this.tipStore.open()
     }
   }
 }
@@ -324,4 +335,37 @@ export default {
 
 
 
+/* 浮动打赏按钮 */
+.tip-fab {
+  position: fixed;
+  right: 40rpx;
+  bottom: 80rpx;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #D4763C, #C4564A);
+  color: #fff;
+  box-shadow: 0 8rpx 24rpx rgba(212, 118, 60, 0.4);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.tip-fab:hover {
+  transform: translateY(-4rpx);
+}
+
+.tip-fab-heart {
+  font-size: 40rpx;
+  line-height: 1;
+}
+
+.tip-fab-text {
+  font-size: 22rpx;
+  margin-top: 4rpx;
+}
 </style>

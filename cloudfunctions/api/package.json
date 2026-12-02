@@ -5,8 +5,9 @@
   "main": "index.js",
   "dependencies": {
     "@cloudbase/node-sdk": "^3.18.3",
+    "alipay-sdk": "^4.14.0",
     "bcryptjs": "^3.0.3",
-    "ws": "^8.18.0",
-    "nodemailer": "^6.9.0"
+    "nodemailer": "^6.9.0",
+    "ws": "^8.18.0"
   }
 }

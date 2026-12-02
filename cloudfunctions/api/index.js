@@ -26,6 +26,39 @@ const { db, _, COL, currentUid, currentUser, requireUser, requireAdmin, hashPwd,
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+// SITE_DOMAIN 在 mailer.js 里按「裸域名」使用（'https://' + SITE_DOMAIN），
+// 而支付回跳 / 结果页需要完整 origin。这里统一归一化：带协议则原样，裸域名则补 https://。
+// 避免把环境变量改成带协议值后邮件图片拼出 https://https://... 的错误地址。
+function siteOrigin(raw, fallback) {
+  const s = String(raw || fallback || '').trim().replace(/\/+$/, '')
+  if (!s) return ''
+  return /^https?:\/\//i.test(s) ? s : 'https://' + s
+}
+
+// tips 集合是打赏功能新增的，全新环境/首次部署时云数据库里并不存在，
+// 直接 add/get 会报 "Db or Table not exist"。这里做进程级幂等自动建表，
+// 覆盖所有打赏/支付宝相关的读写 action（共 8 个、10 处集合访问）。
+let _tipsReady = null
+async function ensureTipsCollection() {
+  if (_tipsReady) return _tipsReady
+  _tipsReady = (async () => {
+    try {
+      if (typeof db.createCollection === 'function') await db.createCollection(COL.tips)
+    } catch (e) {
+      // 集合已存在属正常；其它情况记日志，后续真实读写会给出准确报错
+      const m = String((e && (e.message || e.code)) || e)
+      if (!/exist|already/i.test(m)) console.warn('[tips] ensureCollection:', m.slice(0, 200))
+    }
+    return true
+  })()
+  return _tipsReady
+}
+const TIPS_ACTIONS = new Set([
+  'createTip', 'getTipSummary', 'listTips',
+  'createAlipayOrder', 'alipayNotify', 'queryAlipayOrder',
+  'refundAlipayOrder', 'queryAlipayRefund', 'closeAlipayOrder'
+])
+
 // 邮箱是首发信笺的重要凭证：写信/收信前必须已补充邮箱
 function requireEmailFilled(u) {
   if (!u || !u.email || !EMAIL_RE.test(u.email)) {
@@ -39,6 +72,25 @@ function requireEmailFilled(u) {
 function docOf(res) {
   if (!res || !res.data) return null
   return Array.isArray(res.data) ? (res.data[0] || null) : res.data
+}
+
+// 解析 urlencoded 表单串（支付宝异步通知为 form POST）
+function parseForm(str) {
+  const out = {}
+  if (!str || typeof str !== 'string') return out
+  try {
+    const qs = require('querystring')
+    return qs.parse(str)
+  } catch (e) {
+    str.split('&').forEach(pair => {
+      const i = pair.indexOf('=')
+      if (i < 0) return
+      const k = decodeURIComponent(pair.slice(0, i))
+      const v = decodeURIComponent(pair.slice(i + 1).replace(/\+/g, ' '))
+      out[k] = v
+    })
+  }
+  return out
 }
 
 // ---------- 用户与鉴权 ----------
@@ -490,6 +542,313 @@ async function adminResetAllPasswords({ newPassword = '123456' } = {}) {
   return { updated, failed, total: users.length, newPassword: pw }
 }
 
+// ---------- 打赏（支持自定义金额）----------
+// 打赏为「支持作者」性质：允许匿名（无需登录），登录则记录用户与昵称。
+// 没有真实支付网关，记录的是用户「已支付」的意愿（由前端在扫码后确认）。
+// 后端 `tips` 集合在首次 add 时由 CloudBase 自动创建，无需手动建表。
+
+async function createTip({ amount, message, anonymous, letterId, platform } = {}) {
+  const amt = Number(amount)
+  if (!amt || isNaN(amt) || amt <= 0) throw new Error('打赏金额必须大于 0')
+  if (amt > 100000) throw new Error('单笔打赏金额过大（上限 ¥100000）')
+  // 保留两位小数，避免浮点误差
+  const rounded = Math.round(amt * 100) / 100
+  const u = await currentUser() // 可能为空（匿名打赏）
+  const tip = {
+    _id: genId('tip'),
+    userId: u ? u._id : null,
+    nickName: u ? (u.nickName || '匿名') : null,
+    amount: rounded,
+    message: String(message || '').slice(0, 200),
+    anonymous: !!anonymous,
+    letterId: letterId || null,
+    platform: platform === 'alipay' ? 'alipay' : 'wechat',
+    status: 'recorded',
+    createdAt: nowISO()
+  }
+  await db.collection(COL.tips).add(tip)
+  return { tip: { _id: tip._id, amount: tip.amount } }
+}
+
+// 公开聚合：累计金额、笔数、最近留言（供「感谢墙」展示）。
+// 匿名打赏统一显示为「匿名」；空留言也展示（体现支持）。
+// 口径：只统计已确认的打赏（recorded=手动/二维码记录，paid=支付宝已支付）。
+// pending=已下单但未付款、closed=已关单，均不得计入感谢墙（否则用户放弃付款也会虚增金额）。
+// 兼容历史无 status 字段的记录，按 recorded 处理。
+async function getTipSummary() {
+  const all = await fetchAll(COL.tips)
+  const confirmed = all.filter(t => {
+    const s = t.status || 'recorded'
+    return s === 'recorded' || s === 'paid'
+  })
+  const totalAmount = confirmed.reduce((s, t) => s + (Number(t.amount) || 0), 0)
+  const totalCount = confirmed.length
+  const recent = confirmed
+    .slice()
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 20)
+    .map(t => ({
+      _id: t._id,
+      amount: t.amount,
+      message: t.message || '',
+      nickName: t.anonymous ? '匿名' : (t.nickName || '匿名'),
+      anonymous: t.anonymous,
+      createdAt: t.createdAt
+    }))
+  return {
+    totalAmount: Math.round(totalAmount * 100) / 100,
+    totalCount,
+    recent
+  }
+}
+
+// 管理员查看全部打赏明细
+async function listTips({ page = 1, pageSize = 20 } = {}) {
+  await requireAdmin()
+  const all = (await fetchAll(COL.tips))
+    .slice()
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+  const total = all.length
+  const size = Math.min(Math.max(parseInt(pageSize, 10) || 20, 1), 100)
+  const start = (Math.max(parseInt(page, 10) || 1, 1) - 1) * size
+  const paged = all.slice(start, start + size).map(t => ({
+    _id: t._id,
+    userId: t.userId,
+    nickName: t.anonymous ? '匿名' : (t.nickName || '匿名'),
+    amount: t.amount,
+    message: t.message || '',
+    anonymous: t.anonymous,
+    platform: t.platform,
+    letterId: t.letterId,
+    createdAt: t.createdAt
+  }))
+  return { tips: paged, total }
+}
+
+// ---------- 支付宝网页支付（AI 网页应用收款 / alipay.trade.page.pay）----------
+
+// 生成支付宝下单：建一条 status=pending 的打赏记录，调用 alipay-sdk 生成跳转表单。
+// 返回 paymentHtml（HTML 表单字符串），前端渲染后自动提交即可跳转支付宝收银台。
+async function createAlipayOrder({ amount, message, anonymous, letterId } = {}) {
+  const amt = Number(amount)
+  if (!amt || isNaN(amt) || amt <= 0) throw new Error('打赏金额必须大于 0')
+  if (amt > 100000) throw new Error('单笔打赏金额过大（上限 ¥100000）')
+  const rounded = Math.round(amt * 100) / 100
+  const u = await currentUser() // 可空（匿名打赏）
+  const outTradeNo = 'TIP' + Date.now() + String(Math.floor(Math.random() * 1000)).padStart(3, '0')
+  const tip = {
+    _id: genId('tip'),
+    userId: u ? u._id : null,
+    nickName: u ? (u.nickName || '匿名') : null,
+    amount: rounded,
+    message: String(message || '').slice(0, 200),
+    anonymous: !!anonymous,
+    letterId: letterId || null,
+    platform: 'alipay',
+    outTradeNo,
+    status: 'pending', // pending → paid（异步通知确认后）
+    createdAt: nowISO()
+  }
+  await db.collection(COL.tips).add(tip)
+  const alipay = require('./alipay.js')
+  const returnUrl = (process.env.ALIPAY_RETURN_URL || '').trim()
+  const notifyUrl = (process.env.ALIPAY_NOTIFY_URL || '').trim()
+  // 契约要求：用户未明确关闭同步回跳时默认传 return_url，且必须是项目真实 GET 路由。
+  // /static/pay-result.html 是随前端一起部署的静态结果页（不依赖 SPA 路由）。
+  const site = siteOrigin(process.env.SITE_DOMAIN, 'time-capsule-2xz.pages.dev')
+  const defaultReturnUrl = site + '/static/pay-result.html'
+  const paymentHtml = alipay.createPagePay({
+    outTradeNo,
+    totalAmount: rounded.toFixed(2),
+    subject: '时光信笺-打赏支持作者',
+    returnUrl: returnUrl || defaultReturnUrl,
+    // 本地/沙箱无公网 notifyUrl 时省略该字段（契约：不要传 undefined/空串/占位 URL）
+    notifyUrl: notifyUrl || undefined
+  })
+  return { outTradeNo, paymentHtml, amount: rounded }
+}
+
+// 支付宝异步通知：验签 → 业务归属校验 → 幂等标记本地订单已支付。
+// 契约：验签失败返回纯文本 "fail"；处理完成返回 "success"（非 success 支付宝会重试）。
+async function alipayNotify(params = {}) {
+  // 兼容 HTTP 触发：Alipay 以 form POST 推送，body 可能是 urlencoded 字符串或包在 event.body
+  if (typeof params === 'string') params = parseForm(params)
+  else if (params && typeof params.body === 'string') params = Object.assign({}, params, parseForm(params.body))
+  // 去掉分发用的 action / data，避免污染「完整原始参数 map」（验签前不得丢字段、改字段名或值）
+  const notify = Object.assign({}, params)
+  delete notify.action
+  delete notify.data
+
+  const alipay = require('./alipay.js')
+  let cfg = null
+  try { cfg = alipay.getConfig() } catch (e) { /* ignore */ }
+
+  // 1) 按通知中的 app_id 选择运行时验签上下文（仅用于选配置，不代表信任通知内容）
+  if (cfg && notify.app_id && String(notify.app_id) !== String(cfg.appId)) {
+    console.warn('[alipayNotify] app_id 与运行时配置不匹配')
+    return 'fail'
+  }
+
+  // 2) SDK 验签（checkNotifySignV2）
+  let verified = false
+  try { verified = alipay.verifyNotify(notify) } catch (e) {
+    console.error('[alipayNotify] verify error', e && e.message)
+  }
+  if (!verified) {
+    console.warn('[alipayNotify] 验签失败', { app_id: notify.app_id, out_trade_no: notify.out_trade_no })
+    return 'fail'
+  }
+
+  const outTradeNo = notify.out_trade_no
+  const tradeStatus = notify.trade_status
+  // 3) 排除退款 / 关单 / 分账等非付款成功事件（已验签，返回 success 避免重复推送，但不记为已支付）
+  if (notify.out_biz_no || notify.gmt_refund || notify.refund_fee) return 'success'
+  const isPaidEvent = tradeStatus === 'TRADE_SUCCESS' || tradeStatus === 'TRADE_FINISHED'
+  if (!isPaidEvent || !outTradeNo) return 'success' // WAIT_BUYER_PAY / TRADE_CLOSED 不认定付款成功
+
+  try {
+    const res = await db.collection(COL.tips).where({ outTradeNo }).get()
+    const t = res && res.data && res.data[0]
+    if (!t) {
+      console.warn('[alipayNotify] 本地订单不存在', outTradeNo)
+      return 'success'
+    }
+    // 4) 业务归属校验：金额以本地订单为准；app_id / seller_id / seller_email 以运行时配置为准
+    if (Number(notify.total_amount).toFixed(2) !== Number(t.amount).toFixed(2)) {
+      console.warn('[alipayNotify] 金额不匹配')
+      return 'fail'
+    }
+    if (cfg) {
+      if (notify.app_id && String(notify.app_id) !== String(cfg.appId)) return 'fail'
+      if (cfg.sellerId && notify.seller_id && String(notify.seller_id) !== String(cfg.sellerId)) return 'fail'
+      if (cfg.sellerEmail && notify.seller_email && String(notify.seller_email) !== String(cfg.sellerEmail)) return 'fail'
+    }
+    // 5) 幂等：notify_id 去重 + 持久化订单状态
+    const notifyId = String(notify.notify_id || '')
+    const seen = Array.isArray(t.notifyIds) ? t.notifyIds : []
+    if ((notifyId && seen.indexOf(notifyId) !== -1) || t.status === 'paid') return 'success'
+    await db.collection(COL.tips).doc(t._id).update({
+      status: 'paid',
+      paidAt: nowISO(),
+      tradeNo: notify.trade_no || null,
+      buyerId: notify.buyer_id || null,
+      notifyIds: notifyId ? seen.concat([notifyId]).slice(-20) : seen
+    })
+  } catch (e) {
+    console.error('[alipayNotify] update tip failed', e && e.message)
+    // 更新失败也返回 success 避免无限重试，后续用交易查询兜底
+  }
+  return 'success'
+}
+
+// 交易查询：未收到通知 / 支付结果未知时由前端主动补偿查询，业务状态显式映射。
+async function queryAlipayOrder({ outTradeNo } = {}) {
+  if (!outTradeNo) throw new Error('outTradeNo 必填')
+  const alipay = require('./alipay.js')
+  let body = {}
+  try {
+    const r = await alipay.queryOrder({ outTradeNo })
+    body = typeof r === 'string' ? JSON.parse(r) : (r || {})
+  } catch (e) {
+    return { outTradeNo, status: 'unknown', tradeStatus: '', paid: false, message: e.message || '查询失败' }
+  }
+  const tradeStatus = body.tradeStatus || body.trade_status || ''
+  const paid = tradeStatus === 'TRADE_SUCCESS' || tradeStatus === 'TRADE_FINISHED'
+  let status = 'unknown'
+  if (paid) status = 'paid'
+  else if (tradeStatus === 'WAIT_BUYER_PAY') status = 'pending'
+  else if (tradeStatus === 'TRADE_CLOSED') status = 'closed'
+  // 查询确认已支付时同步本地订单（补偿异步通知缺失）
+  if (paid) {
+    try {
+      const res = await db.collection(COL.tips).where({ outTradeNo }).get()
+      const t = res && res.data && res.data[0]
+      if (t && t.status !== 'paid') {
+        await db.collection(COL.tips).doc(t._id).update({
+          status: 'paid', paidAt: nowISO(),
+          tradeNo: body.tradeNo || body.trade_no || null,
+          paidBy: 'query'
+        })
+      }
+    } catch (e) { console.error('[queryAlipayOrder] sync failed', e && e.message) }
+  }
+  return {
+    outTradeNo, status, tradeStatus, paid,
+    amount: body.totalAmount || body.total_amount || null,
+    tradeNo: body.tradeNo || body.trade_no || null
+  }
+}
+
+// 退款（管理员）：累计退款不得超过原订单实付金额；每次新退款用新的 out_request_no。
+async function refundAlipayOrder({ outTradeNo, refundAmount, outRequestNo, refundReason } = {}) {
+  await requireAdmin()
+  const amt = Number(refundAmount)
+  if (!amt || amt <= 0) throw new Error('退款金额必须大于 0')
+  const res = await db.collection(COL.tips).where({ outTradeNo }).get()
+  const t = res && res.data && res.data[0]
+  if (!t || t.status !== 'paid') throw new Error('订单不存在或尚未支付')
+  const refunds = Array.isArray(t.refunds) ? t.refunds : []
+  const reqNo = String(outRequestNo || ('RF' + Date.now()))
+  // 同一 out_request_no 重试：直接复用原参数，防止重复退款
+  const existing = refunds.find(r => r.outRequestNo === reqNo)
+  if (existing) return { outTradeNo, outRequestNo: reqNo, reused: true, ...existing }
+  const already = refunds.reduce((s, r) => s + (Number(r.amount) || 0), 0)
+  if (Math.round((already + amt) * 100) / 100 > Number(t.amount)) throw new Error('累计退款金额超过原订单实付金额')
+  const alipay = require('./alipay.js')
+  const r = await alipay.refundOrder({ outTradeNo, refundAmount: amt.toFixed(2), outRequestNo: reqNo, refundReason })
+  const body = typeof r === 'string' ? JSON.parse(r) : (r || {})
+  const entry = {
+    outRequestNo: reqNo,
+    amount: amt,
+    fundChange: body.fundChange || body.fund_change || null,
+    code: body.code || null,
+    createdAt: nowISO()
+  }
+  await db.collection(COL.tips).doc(t._id).update({ refunds: refunds.concat([entry]) })
+  // 契约：fund_change=Y 才通常表示资金变化；N 或缺失时必须用同一 out_request_no 通过退款查询确认
+  return { outTradeNo, outRequestNo: reqNo, fundChange: entry.fundChange, code: entry.code, needQuery: entry.fundChange !== 'Y' }
+}
+
+// 退款查询（管理员）：只有 refund_status=REFUND_SUCCESS 表示退款成功
+async function queryAlipayRefund({ outTradeNo, outRequestNo } = {}) {
+  await requireAdmin()
+  if (!outRequestNo) throw new Error('outRequestNo 必填')
+  const alipay = require('./alipay.js')
+  const r = await alipay.queryRefund({ outTradeNo, outRequestNo })
+  const body = typeof r === 'string' ? JSON.parse(r) : (r || {})
+  const refundStatus = body.refundStatus || body.refund_status || ''
+  return { outTradeNo, outRequestNo, refundStatus, success: refundStatus === 'REFUND_SUCCESS', amount: body.refundAmount || body.refund_amount || null }
+}
+
+// 关闭未付款交易（管理员）：仅由管理员显式调用，不主动自动关单
+async function closeAlipayOrder({ outTradeNo } = {}) {
+  await requireAdmin()
+  if (!outTradeNo) throw new Error('outTradeNo 必填')
+  const alipay = require('./alipay.js')
+  const r = await alipay.closeOrder({ outTradeNo })
+  const body = typeof r === 'string' ? JSON.parse(r) : (r || {})
+  return { outTradeNo, code: body.code || null, msg: body.msg || body.subMsg || body.sub_msg || '' }
+}
+
+// 支付宝同步回跳（return_url）：仅作支付完成提示页，真正的支付结果以异步通知为准。
+// 返回一段 HTML，前端/浏览器展示后自动跳回站点。
+async function alipayReturn(params = {}) {
+  const outTradeNo = params.out_trade_no || ''
+  const paid = params.trade_status === 'TRADE_SUCCESS' || params.trade_status === 'TRADE_FINISHED'
+  const site = siteOrigin(process.env.SITE_DOMAIN, '')
+  const back = site ? `${site}/pages/mine/mine` : '/pages/mine/mine'
+  const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">` +
+    `<meta name="viewport" content="width=device-width,initial-scale=1">` +
+    `<title>支付结果</title><style>body{font-family:system-ui,-apple-system,'PingFang SC',sans-serif;` +
+    `display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#fbf7f0;color:#5a4a3a}` +
+    `.c{text-align:center}.e{font-size:48px;margin-bottom:8px}.t{font-size:18px}</style></head>` +
+    `<body><div class="c"><div class="e">${paid ? '✅' : '⏳'}</div>` +
+    `<div class="t">${paid ? '支付成功，感谢你的支持！' : '正在确认支付结果…'}</div>` +
+    `<p style="color:#8B7355;font-size:14px">即将返回时光信笺</p></div>` +
+    `<script>setTimeout(function(){location.href=${JSON.stringify(back)}},1500);</script></body></html>`
+  return { _rawHtml: html }
+}
+
 // ---------- 入口分发 ----------
 
 const handlers = {
@@ -520,7 +879,17 @@ const handlers = {
   adminResetAllPasswords,
   bindCurrentUser,
   processDueLetters,
-  debugCtx
+  debugCtx,
+  createTip,
+  getTipSummary,
+  listTips,
+  createAlipayOrder,
+  alipayNotify,
+  alipayReturn,
+  queryAlipayOrder,
+  refundAlipayOrder,
+  queryAlipayRefund,
+  closeAlipayOrder
 }
 
 // 解出 dispatch 的入参：兼容 SCF HTTP 触发（event = { data: { ...body } }）与
@@ -538,7 +907,9 @@ exports.main = async (event = {}, context = {}) => {
   // 兼容 CloudBase 多种 timer 事件形态：Type='Timer'/'timer'、triggerName、Time，
   // 以及「没有 action 且不是普通 callFunction（无 tcbContext/userInfo）」的触发型调用。
   const ev = event || {};
-  const isTimer = !!(ev.Type === 'Timer' || ev.Type === 'timer' || ev.triggerName || ev.TriggerName || ev.Time ||
+  // 支付宝 HTTP 异步通知是 form POST，通常不带 action；按特征字段识别，避免被误判为定时触发。
+  const isAlipayPush = !!(ev.sign || ev.notify_id || (ev.trade_status && ev.out_trade_no));
+  const isTimer = !isAlipayPush && !!(ev.Type === 'Timer' || ev.Type === 'timer' || ev.triggerName || ev.TriggerName || ev.Time ||
     (ev.action === undefined && !ev.tcbContext && !ev.userInfo));
   if (isTimer) {
     try {
@@ -549,15 +920,25 @@ exports.main = async (event = {}, context = {}) => {
     }
   }
   const body = resolveBody(event) || {};
-  const action = body.action;
+  const action = (isAlipayPush && !body.action) ? 'alipayNotify' : body.action;
   const handler = handlers[action];
   if (!handler) {
     return { ok: false, error: 'unknown action: ' + action };
   }
   try {
+    if (TIPS_ACTIONS.has(action)) await ensureTipsCollection();
     const data = await handler(body);
+    // 支付宝异步通知：必须返回纯文本 success / fail
+    if (action === 'alipayNotify') {
+      return typeof data === 'string' ? data : 'fail';
+    }
+    // 同步回跳：返回原始 HTML 页面
+    if (action === 'alipayReturn' && data && data._rawHtml) {
+      return data._rawHtml;
+    }
     return { ok: true, ...data };
   } catch (e) {
+    if (action === 'alipayNotify') return 'fail';
     return { ok: false, error: e.message || String(e), code: e.code };
   }
 };
