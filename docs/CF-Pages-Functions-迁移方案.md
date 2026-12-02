@@ -354,17 +354,30 @@ SMTP_HOST / SMTP_PORT / SMTP_SECURE / SMTP_USER / SMTP_PASS = <已在本地 .dev
 
 1. **表单参数双份**：旧实现把参数全放 form action 的 query，同时 body 里又放一个 HTML 转义的
    `biz_content` → 支付宝收到两份 `biz_content`，验签串取到 `&quot;` 字面量。
-   修复：仿官方 `sdk.pageExec`，action 保持干净的 `gateway.do`，所有参数（含 sign）只放 hidden input。
-2. **签名串漏了 sign_type**（真正致命）：`sortingString` 错误地排除了 `sign_type`。
+2. **签名串漏了 sign_type**：`sortingString` 错误地排除了 `sign_type`。
    查 `alipay-sdk/dist/commonjs/util.js` 的 `sign()`：`signParams` 含 `signType`，
    签名串**包含** `sign_type=RSA2`；支付宝网关报错页展示的验签串也含它。
    修复：`sortingString` 默认保留 `sign_type`（仅剔除 sign）；`verifyNotify` 仿 SDK
    保留/剔除两种都验一次，兼容历史回调。
+3. **charset 必须放 URL query**（第三个坑，2026-12-02 16:00 补修）：修完 1+2 后，
+   用户浏览器点打赏仍报 invalid-signature，错误原因明确写
+   「请确认 charset 参数放在了 URL 查询字符串中且各参数值使用 charset 指示的字符集编码」。
+   中间版本把**所有**参数（含 charset / sign）都塞进 body、action 留干净 `gateway.do`，
+   Node 脚本因在 Content-Type 里手动带了 `;charset=utf-8` 而侥幸测出 302，掩盖了问题；
+   但浏览器 `form.submit()` 的 Content-Type 不带 charset，支付宝读不到 → 按默认 GBK 解码
+   UTF-8 中文 subject → 验签失败。
+   修复：严格对齐官方 `alipay-sdk` 的 `formatUrl()`——把
+   `app_id/method/format/charset/sign_type/sign/timestamp/version/notify_url/return_url`
+   放进 action 的 URL query（`URL.searchParams.set` 自动百分号编码），
+   只有 `biz_content` 留在 body 的 hidden input。部署 `1c7eab7f`。
 
-**验证方法**（很实用）：生成表单后用 Node 解析 hidden input，模拟浏览器 POST 到
-`https://openapi.alipay.com/gateway.do`；修复前返回错误页（invalid-signature），
-修复后返回 **HTTP 302 → `unitradeprod.alipay.com/appAssign.htm`**（正常跳收银台）。
-脚本：`C:/tcdeploy/test-alipay-gateway.cjs`（敏感值不打印）。
+**验证方法**（很实用，务必模拟浏览器真实行为）：生成表单后解析 action 的 URL query
+与 body 的 hidden input，POST 到网关时 **Content-Type 不带 charset**
+（浏览器 `form.submit()` 的默认行为），强制支付宝只能靠 URL 的 charset 解码。
+修复前返回错误页（invalid-signature），修复后返回
+**HTTP 302 → `unitradeprod.alipay.com/appAssign.htm`**（正常跳收银台）。
+脚本：`C:/tcdeploy/test-alipay-browser.cjs`（贴近浏览器，推荐）与旧版
+`C:/tcdeploy/test-alipay-gateway.cjs`（曾在 header 带 charset，会掩盖第 3 个坑，勿单独依赖）。
 
 ### 12.5 回退
 把 `USE_CF_BACKEND` 改回 `false`，重新构建部署即可回到 CloudBase 通道

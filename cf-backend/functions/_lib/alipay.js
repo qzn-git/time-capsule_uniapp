@@ -208,16 +208,28 @@ export async function createPagePay({ outTradeNo, totalAmount, subject, returnUr
   if (notifyUrl) extra.notify_url = notifyUrl
   const params = await buildCommonParams('alipay.trade.page.pay', biz, extra)
 
-  // 官方 pageExec 标准格式：所有参数（含 sign）只放 POST body 的 hidden input，
-  // action 保持干净的 gateway 地址，不带 query。
-  // 旧实现把参数塞进 action query 的同时又在 body 放 biz_content，导致
-  // 支付宝收到两份 biz_content（query 的 JSON + body 的 HTML 实体字面量），
-  // 验签字符串与签名时不一致 → invalid-signature。
+  // 对齐 alipay-sdk 官方 formatUrl()：公共参数（含 charset / sign_type / sign）
+  // 放进 form action 的 URL query，只有 biz_content 留在 body 的 hidden input。
+  // 支付宝网关靠 URL 里的 charset 决定按什么字符集解码参数值；若把 charset 也
+  // 塞进 body，浏览器提交时网关读不到 → 默认按 GBK 解码 UTF-8 中文 → 验签失败，
+  // 正是报错「请确认charset参数放在了URL查询字符串中」的成因。
+  const URL_ARGS = [
+    'app_id', 'method', 'format', 'charset',
+    'sign_type', 'sign', 'timestamp', 'version',
+    'notify_url', 'return_url', 'auth_token', 'app_auth_token',
+    'app_cert_sn', 'alipay_root_cert_sn', 'ws_service_url'
+  ]
+  const action = new URL(GATEWAY)
   let inputs = ''
   for (const k of Object.keys(params)) {
-    inputs += '<input type="hidden" name="' + k + '" value="' + escapeAttr(params[k]) + '">'
+    if (URL_ARGS.includes(k)) {
+      // searchParams.set 自动做百分号编码，网关解码后拿到原值参与验签
+      action.searchParams.set(k, String(params[k]))
+    } else {
+      inputs += '<input type="hidden" name="' + k + '" value="' + escapeAttr(params[k]) + '">'
+    }
   }
-  const html = '<form id="alipaysubmit" name="punchout_form" method="post" action="' + GATEWAY + '" '
+  const html = '<form id="alipaysubmit" name="punchout_form" method="post" action="' + escapeAttr(action.toString()) + '" '
     + 'accept-charset="utf-8" style="display:none">'
     + inputs
     + '<input type="submit" value="立即支付" style="display:none">'
